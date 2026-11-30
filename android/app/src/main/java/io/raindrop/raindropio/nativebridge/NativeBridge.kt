@@ -1,11 +1,15 @@
 package io.raindrop.raindropio.nativebridge
 
+import android.app.DownloadManager
 import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Environment
+import android.webkit.CookieManager
 import android.webkit.MimeTypeMap
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -58,5 +62,39 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
             flags = Intent.FLAG_ACTIVITY_NO_HISTORY
         }
         getCurrentActivity()?.startActivity(Intent.createChooser(intent, ""))
+    }
+
+    /**
+     * Boond: downloads a file through Android's DownloadManager so the request
+     * carries the app's session cookie (the external browser has no session).
+     * Used for backups and exports.
+     */
+    @ReactMethod
+    fun downloadFile(url: String, mimeType: String?) {
+        try {
+            val uri = Uri.parse(url)
+            val request = DownloadManager.Request(uri)
+
+            val cookie = CookieManager.getInstance().getCookie(url)
+            if (!cookie.isNullOrEmpty())
+                request.addRequestHeader("Cookie", cookie)
+
+            val name = uri.lastPathSegment?.takeIf { it.isNotEmpty() } ?: "download"
+
+            request.setTitle(name)
+            if (!mimeType.isNullOrEmpty())
+                request.setMimeType(mimeType)
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+
+            try {
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            } catch (e: Exception) {
+                request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
+            }
+
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            manager.enqueue(request)
+        } catch (e: Exception) {
+        }
     }
 }

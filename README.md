@@ -98,7 +98,7 @@ files:
 - `src/co/form/index.js` — platform inputs (selectable, pasteable on Android)
 - `src/screens/auth/login/index.js` — autofill-capable sign-in
 - `src/config.js` — account/import/backups links point at the configured server
-- `src/screens/settings/` — self-hosted settings menu, About and in-app import
+- `src/screens/settings/` — self-hosted menu, About, native account/backups/import
 - `src/screens/collection/cover/` — Boond icon-catalog picker
 - `src/co/bookmarks/item/view/cover/` — favicon fallback for items without covers
 - `src/screens/server/` — first-launch server setup

@@ -3,5 +3,6 @@ import { NativeModules } from 'react-native'
 export const {
 	isTablet,
 	appVersion,
-	openFileUrl
+	openFileUrl,
+	downloadFile
 } = NativeModules.NativeBridge

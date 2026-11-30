@@ -26,7 +26,10 @@ should stay untouched.
 - `src/screens/settings/menu/index.js` — self-hosted settings menu (no Raindrop web/desktop,
   blog, help or support cards) plus About
 - `src/screens/settings/about/` — About screen (version, server, source code, license)
-- `src/screens/settings/import/` — in-app import screen backed by the server's web client
+- `src/screens/settings/profile/` — native account settings (full name, username, email, password, avatar)
+- `src/screens/settings/backups/` — native backup list/create/download
+- `src/screens/settings/import/` — native import (file picker, parse, persist with progress)
+- `src/modules/native.js` and `android/.../nativebridge/NativeBridge.kt` — authenticated downloads
 - `src/screens/settings/index.js` — exports the new settings screens
 - `src/screens/collection/cover/index.js` — Boond icon-catalog picker (WebView, glyph fonts)
 - `src/screens/collection/edit/form.js` — passes the collection id to the icon picker
