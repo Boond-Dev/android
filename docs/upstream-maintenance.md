@@ -20,6 +20,8 @@ should stay untouched.
 - `src/data/modules/api.js` — keeps the API's own error message on failed requests
 - `src/data/sagas/common.js` — only drops a session on 401 when one actually exists,
   so a failed sign-in is not swallowed
+- `src/co/form/index.js` — platform inputs, so Android keeps long-press selection/paste
+- `src/screens/auth/login/index.js` — autofill-capable sign-in form
 - `src/screens/server/` — first-launch server URL screen
 - `src/app.js` — server setup gate before navigation
 - `src/assets/languages/*.json` — Raindrop → Boond UI strings

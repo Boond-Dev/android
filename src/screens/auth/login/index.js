@@ -17,6 +17,16 @@ function AuthEmailLogin({ navigation }) {
 	const status = useSelector(state=>userStatus(state).login)
     const error = useSelector(state=>errorReason(state).login)
 
+	// Boond: react-native-screens (native-stack) leaves a pushed screen's views "not laid
+	// out" after attach, and Android defers autofill until the field is laid out - so the
+	// fields never start an autofill session. Mounting the form one frame after the screen
+	// lets the layout settle, which is when autofill suggestions start working.
+	const [formMounted, setFormMounted] = useState(false)
+	useEffect(()=>{
+		const frame = requestAnimationFrame(()=>setFormMounted(true))
+		return ()=>cancelAnimationFrame(frame)
+	}, [])
+
 	useEffect(()=>{
         if (status == 'error' && error)
 			Alert.alert(t.s('error'), error?.message)
@@ -31,33 +41,35 @@ function AuthEmailLogin({ navigation }) {
 
 	return (
 		<ScrollForm>
-			<Form>
-				<Input
-					editable={status != 'loading'}
-					value={email}
-					autoFocus={true}
-					blurOnSubmit={false}
-					placeholder={t.s('emailOrUsername')}
-					textContentType='username'
-					autoComplete='username'
-					importantForAutofill='yes'
-					autoCapitalize='none'
-					returnKeyType='done'
-					onChangeText={setEmail}
-					onSubmitEditing={onSubmit} />
+			{formMounted ? (
+				<Form>
+					<Input
+						editable={status != 'loading'}
+						value={email}
+						autoFocus={true}
+						blurOnSubmit={false}
+						placeholder={t.s('emailOrUsername')}
+						textContentType='username'
+						autoComplete='username'
+						importantForAutofill='yes'
+						autoCapitalize='none'
+						returnKeyType='done'
+						onChangeText={setEmail}
+						onSubmitEditing={onSubmit} />
 
-				<InputPassword
-					last
-					editable={status != 'loading'}
-					value={password}
-					placeholder={t.s('password')}
-					textContentType='password'
-					autoComplete='password'
-					importantForAutofill='yes'
-					returnKeyType='done'
-					onChangeText={setPassword}
-					onSubmitEditing={onSubmit} />
-			</Form>
+					<InputPassword
+						last
+						editable={status != 'loading'}
+						value={password}
+						placeholder={t.s('password')}
+						textContentType='password'
+						autoComplete='current-password'
+						importantForAutofill='yes'
+						returnKeyType='done'
+						onChangeText={setPassword}
+						onSubmitEditing={onSubmit} />
+				</Form>
+			) : null}
 
 			<Buttons vertical>
 				<Button

@@ -1,5 +1,10 @@
-import { StyleSheet } from 'react-native'
-import { LegacyTextInput as TextInput, LegacyScrollView as ScrollView } from 'react-native-gesture-handler'
+// Boond: use the platform TextInput/ScrollView instead of react-native-gesture-handler's
+// LegacyTextInput/LegacyScrollView. Those wrap the native EditText in a
+// NativeViewGestureHandler (RNGH's EditTextHook activates the handler on touch-down and
+// replays raw MotionEvents into the EditText), which cancels Android's long-press text
+// selection action mode: the caret can't be moved, nothing can be selected and the Paste
+// entry never appears. Plain RN inputs keep the stock EditText behaviour.
+import { StyleSheet, TextInput, ScrollView } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import styled, { useTheme } from 'styled-components/native'
