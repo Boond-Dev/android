@@ -116,6 +116,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          # android/gradle.properties has no trailing newline, so appending blindly
+          # glues the first property onto the last line ("android.newDsl=falseMYAPP_...")
+          # and Gradle then fails with "Cannot parse project property android.newDsl".
+          if [ -n "$(tail -c 1 android/gradle.properties)" ]; then
+            printf '\n' >> android/gradle.properties
+          fi
           {
             echo "MYAPP_UPLOAD_STORE_FILE=release.keystore"
             echo "MYAPP_UPLOAD_STORE_PASSWORD=${STORE_PASSWORD}"
