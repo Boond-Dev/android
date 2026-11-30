@@ -1,5 +1,7 @@
+import { APP_DOMAIN } from 'data/constants/app'
+
 export default async function external(link) {
-    if (!link.includes('raindrop.io'))
+    if (!APP_DOMAIN || !link.includes(APP_DOMAIN))
         return link
 
     const res = await fetch(link, {

@@ -1,0 +1,96 @@
+# Boond Android
+
+Boond Android is a Boond-branded client based on
+[`raindropio/android`](https://github.com/raindropio/android). It connects to a
+self-hosted Boond server and uses the Boond name, colours, logo, and launcher icons.
+
+- Repository: https://github.com/Boond-Dev/android
+- Server: https://github.com/Boond-Dev/boond
+- Package: `io.boond.app`
+
+## First launch
+
+The app asks for a server URL before sign-in:
+
+```text
+https://boond.example.com
+```
+
+The URL is stored locally and used for API, public-page, favicon, and render
+requests. It can be changed by clearing app data and relaunching for now. The path
+prefix is preserved if the server is mounted under one, e.g.
+`https://example.com/boond`.
+
+Boond uses email/password login. Google/Apple native login is not configured.
+
+## Local build
+
+Requirements: Node.js 22+, Java 17, Android SDK 36, NDK `27.1.12297006`.
+
+```sh
+cp .env.example .env
+npm ci
+npm run local:prod
+```
+
+For a release bundle:
+
+```sh
+cd android
+./gradlew bundleRelease
+```
+
+Get a Firebase `google-services.json` if FCM is needed. The release workflow creates
+a build-only placeholder when the secret is absent.
+
+## Release workflow
+
+[`/.github/workflows/release.yml`](.github/workflows/release.yml) builds signed
+pre-releases on tag push or manual dispatch.
+
+Required repository secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of your `release.keystore` |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+| `GOOGLE_SERVICES_JSON_BASE64` | Optional base64 `google-services.json` |
+
+Example:
+
+```sh
+base64 -w0 release.keystore
+```
+
+Push a tag:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Or dispatch **Build and Publish Android Pre-release** with `tag=v0.1.0`.
+
+The tag (without `v`) becomes `APP_VERSION`/`versionName`; the workflow run number
+becomes `APP_VERSION_CODE`. Every release is marked **pre-release** and attaches:
+
+- `boond-android-<version>.apk`
+- `boond-android-<version>.aab`
+
+## Upstream maintenance
+
+The app is based on the upstream Raindrop Android client. Future upstream updates
+should be applied as overlays/patches rather than resolving conflicts in vendored
+files:
+
+- `src/local/server.js` — server URL storage
+- `src/data/constants/app.js` — dynamic API/public/favicon/render endpoints
+- `src/screens/server/` — first-launch server setup
+- `src/screens/auth/home/assets/logoBig*.png` and launcher icons — Boond branding
+- `android/app/src/main/res/values/strings.xml` — app name/share title
+- `android/app/build.gradle` — `applicationId` and release signing
+- `.github/workflows/release.yml` — CI release path
+
+Keep upstream code otherwise untouched where possible.

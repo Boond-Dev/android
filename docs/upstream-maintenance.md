@@ -1,0 +1,96 @@
+# Upstream Android maintenance
+
+Boond Android is a **patch layer** over
+[`raindropio/android`](https://github.com/raindropio/android), published as
+[`Boond-Dev/android`](https://github.com/Boond-Dev/android).
+
+The goal is to make future upstream updates a copy-and-build operation rather than a
+merge exercise.
+
+## Source of truth
+
+`overrides/` is the complete set of Boond-modified files. Every file in that directory
+is copied verbatim over a fresh upstream checkout. Files not present in `overrides/`
+should stay untouched.
+
+`overrides/` currently covers:
+
+- `src/local/server.js` — persisted server URL storage
+- `src/data/constants/app.js` — dynamic API/public/favicon/render endpoints
+- `src/screens/server/` — first-launch server URL screen
+- `src/app.js` — server setup gate before navigation
+- `src/assets/languages/*.json` — Raindrop → Boond UI strings
+- launcher/auth logo assets
+- `android/app/build.gradle` and `strings.xml` — app id, signing, Boond name
+- `.env.example` — version defaults
+- `.github/workflows/release.yml` — signed pre-release workflow
+- `README.md` — fork documentation
+
+## Update from upstream
+
+```sh
+# Use a clean checkout; do not run this over existing local changes.
+rm -rf /tmp/raindrop-android
+git clone --depth 1 https://github.com/raindropio/android.git /tmp/raindrop-android
+cd /tmp/raindrop-android
+/path/to/boond-android/scripts/apply-overrides.sh
+npm ci
+npm run local:prod
+```
+
+On Windows:
+
+```powershell
+git clone --depth 1 https://github.com/raindropio/android.git C:\tmp\raindrop-android
+Set-Location C:\tmp\raindrop-android
+C:\repos\boond-android\scripts\apply-overrides.ps1
+npm ci
+npm run local:prod
+```
+
+If upstream changed a file that Boond patches, re-apply the Boond change into
+`overrides/`, rebuild, and commit the refreshed overlay. Never edit only the working
+tree; the working tree must remain reproducible from upstream + `overrides/`.
+
+## Server URL patch
+
+The app does not hard-code `api.raindrop.io`:
+
+1. `src/data/constants/app.js` exports mutable `APP_BASE_URL`,
+   `API_ENDPOINT_URL`, `FAVICON_URL`, and `RENDER_URL` bindings and a
+   `configureServer(raw)` function.
+2. `src/local/server.js` stores the chosen URL in MMKV.
+3. `src/app.js` loads the saved URL before navigation and `ServerSetup` asks for it on
+   first launch.
+4. API calls read the live bindings, so after setup every request goes to the chosen
+   server. Path prefixes are preserved; `/v1` is stripped if pasted.
+
+If upstream introduces a new hard-coded host, add it to the same `configureServer`
+flow rather than replacing it in a component.
+
+## Branding patch checklist
+
+When refreshing the overlay, verify:
+
+- [ ] `android/app/src/main/res/values/strings.xml` says Boond
+- [ ] launcher icons and `src/screens/auth/home/assets/logoBig*.png` use the Boond logo
+- [ ] language JSON contains no visible “Raindrop” product strings
+- [ ] `applicationId` is `io.boond.app`
+- [ ] public collection share URL uses `${APP_BASE_URL}/p/...`
+- [ ] no remaining `api.raindrop.io`, `app.raindrop.io`, or `rdl.ink` runtime hosts
+
+Use `git grep -i raindrop` after applying overlays to catch new upstream strings.
+
+## Release
+
+See [README](../README.md#release-workflow). Required secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- optional `GOOGLE_SERVICES_JSON_BASE64`
+
+The tag without `v` becomes `versionName`; the workflow run number becomes
+`versionCode`. Every release is a GitHub **pre-release** containing the signed APK
+and AAB.
