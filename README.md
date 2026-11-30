@@ -1,5 +1,7 @@
 # Boond Android
 
+New here? Start with [START_HERE.md](START_HERE.md).
+
 Boond Android is a Boond-branded client based on
 [`raindropio/android`](https://github.com/raindropio/android). It connects to a
 self-hosted Boond server and uses the Boond name, colours, logo, and launcher icons.
@@ -93,3 +95,5 @@ files:
 - `.github/workflows/release.yml` — CI release path
 
 Keep upstream code otherwise untouched where possible.
+
+
