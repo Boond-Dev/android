@@ -58,7 +58,8 @@ There is no desktop client in scope. Android is the mobile roadmap item.
    npm run local:prod
    ```
 
-   Requirements: Node.js 22+, Java 17, Android SDK 36, NDK `27.1.12297006`.
+   Requirements: Node.js 22+, Java 17, Android SDK Platform 37 (`compileSdk 37`),
+   NDK `27.1.12297006`.
 
 5. Before a release, set the repository secrets listed in [`README.md`](README.md).
 
