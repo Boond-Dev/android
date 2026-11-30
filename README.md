@@ -26,7 +26,7 @@ Boond uses email/password login. Google/Apple native login is not configured.
 
 ## Local build
 
-Requirements: Node.js 22+, Java 17, Android SDK Platform 37 (`compileSdk 37`),
+Requirements: Node.js 22+, Java 17, Android SDK Platform 37.0 (`compileSdk 37`),
 NDK `27.1.12297006`.
 
 ```sh

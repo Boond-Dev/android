@@ -77,8 +77,10 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           # Keep these in sync with android/build.gradle:
           # compileSdkVersion/buildToolsVersion 37 / ndkVersion 27.1.12297006.
+          # API 37 platforms are published with minor versions; the base platform
+          # is "platforms;android-37.0" (there is no "platforms;android-37").
           sdkmanager --install \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;37.0.0" \
             "ndk;27.1.12297006"
 
