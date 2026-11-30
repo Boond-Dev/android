@@ -17,6 +17,9 @@ should stay untouched.
 
 - `src/local/server.js` — persisted server URL storage
 - `src/data/constants/app.js` — dynamic API/public/favicon/render endpoints
+- `src/data/modules/api.js` — keeps the API's own error message on failed requests
+- `src/data/sagas/common.js` — only drops a session on 401 when one actually exists,
+  so a failed sign-in is not swallowed
 - `src/screens/server/` — first-launch server URL screen
 - `src/app.js` — server setup gate before navigation
 - `src/assets/languages/*.json` — Raindrop → Boond UI strings

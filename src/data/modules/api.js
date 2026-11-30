@@ -138,16 +138,27 @@ function* req(url, options={}, retries=0) {
 		}
 	}
 
-	throw new ApiError({ status, errorMessage: `${errorMessage} ${finalURL}` })
+	//HTTP errors carry the API's own message; only transport failures need the
+	//URL to make the alert actionable
+	throw new ApiError({ status, errorMessage: status ? errorMessage : `${errorMessage} ${finalURL}` })
 }
 
 const fetchWrap = (url, options)=>(
 	fetch(url, options)
-		.then((res)=>{
+		.then(async (res)=>{
 			if (res.status >= 200 && res.status < 300)
 				return res
-			else
-				throw new ApiError({ status: res.status, errorMessage: 'fail_fetch_status' })
+
+			//Prefer the API's own message: Boond/Raindrop answer errors with
+			//{"result":false,"errorMessage":"Invalid email or password"}.
+			//Without it callers can only show the generic "fail_fetch_status".
+			let errorMessage
+			try{
+				const json = await res.json()
+				errorMessage = json.errorMessage || (typeof json.error == 'string' ? json.error : '')
+			}catch(e){}
+
+			throw new ApiError({ status: res.status, errorMessage })
 		})
 )
 
