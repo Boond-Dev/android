@@ -81,6 +81,10 @@ becomes `APP_VERSION_CODE`. Every release is marked **pre-release** and attaches
 - `boond-android-<version>.apk`
 - `boond-android-<version>.aab`
 
+CI builds release artifacts for **`armeabi-v7a` and `arm64-v8a` only** — the native
+build dominates the job and x86 targets are only needed for emulators, which local
+builds still include (see `reactNativeArchitectures` in `android/gradle.properties`).
+
 ## Upstream maintenance
 
 The app is based on the upstream Raindrop Android client. Future upstream updates

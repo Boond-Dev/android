@@ -141,11 +141,29 @@ jobs:
           JSON
           fi
 
+      # Without a cache every run is a cold build: Gradle itself, all Maven
+      # dependencies and every task - including the React Native Gradle plugin's
+      # Kotlin compile - are redone from scratch. Restoring the Gradle home also
+      # restores the local build cache, so unchanged Java/Kotlin tasks are reused.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Build signed APK and AAB
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          # Release artifacts target phones/tablets only: dropping x86/x86_64
+          # roughly halves the native (CMake) build, which dominates the job.
+          # Local builds keep the four default ABIs from gradle.properties.
+          ./gradlew assembleRelease bundleRelease --no-daemon --build-cache --parallel \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
       - name: Collect artifacts
         env:
