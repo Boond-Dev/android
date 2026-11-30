@@ -17,9 +17,8 @@ https://boond.example.com
 ```
 
 The URL is stored locally and used for API, public-page, favicon, and render
-requests. It can be changed by clearing app data and relaunching for now. The path
-prefix is preserved if the server is mounted under one, e.g.
-`https://example.com/boond`.
+requests. Change it later under **Settings → Server**. The path prefix is preserved
+if the server is mounted under one, e.g. `https://example.com/boond`.
 
 Boond uses email/password login. Google/Apple native login is not configured.
 

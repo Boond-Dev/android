@@ -4,9 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { normalizeServerUrl } from 'local/server'
 
-export default function ServerSetup({ onDone }) {
+export default function ServerSetup({ onDone, initial = '', title = 'Welcome to Boond', subtitle = 'Connect to your self-hosted Boond server.', submitLabel = 'Continue' }) {
 	const insets = useSafeAreaInsets()
-	const [value, setValue] = useState('')
+	const [value, setValue] = useState(initial)
 	const [error, setError] = useState('')
 	const [loading, setLoading] = useState(false)
 
@@ -25,8 +25,8 @@ export default function ServerSetup({ onDone }) {
 		<View style={[styles.wrap, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
 			<View style={styles.hero}>
 				<Image source={require('screens/auth/home/assets/logoBig.png')} style={styles.logo} resizeMode='contain' />
-				<Text style={styles.title}>Welcome to Boond</Text>
-				<Text style={styles.subtitle}>Connect to your self-hosted Boond server.</Text>
+				<Text style={styles.title}>{title}</Text>
+				<Text style={styles.subtitle}>{subtitle}</Text>
 			</View>
 
 			<View style={styles.form}>
@@ -45,9 +45,9 @@ export default function ServerSetup({ onDone }) {
 				/>
 				{error ? <Text style={styles.error}>{error}</Text> : null}
 				<TouchableOpacity style={styles.button} onPress={onContinue} disabled={loading} activeOpacity={0.85}>
-					{loading ? <ActivityIndicator color='#fff' /> : <Text style={styles.buttonText}>Continue</Text>}
+					{loading ? <ActivityIndicator color='#fff' /> : <Text style={styles.buttonText}>{submitLabel}</Text>}
 				</TouchableOpacity>
-				<Text style={styles.hint}>You can change this later in Settings.</Text>
+				<Text style={styles.hint}>Your server URL is stored only on this device.</Text>
 			</View>
 		</View>
 	)

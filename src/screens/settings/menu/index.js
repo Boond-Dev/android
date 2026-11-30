@@ -20,6 +20,7 @@ import Support from '../support/item'
 import Appearance from '../appearance/item'
 import Language from '../language/item'
 import ShareExtension from '../share_extension/item'
+import Server from '../server/item'
 
 function SettingsMenu(props) {
     return (
@@ -34,7 +35,8 @@ function SettingsMenu(props) {
                 <Browser {...props} />
                 <Appearance {...props} />
                 {Platform.OS == 'android' ? (<Language {...props} />) : null}
-                <ShareExtension last {...props} />
+                <ShareExtension {...props} />
+                <Server last {...props} />
             </Form>
 
             <Form>
