@@ -81,7 +81,7 @@ android {
 
     namespace "io.raindrop.raindropio"
     defaultConfig {
-        applicationId "io.boond.app"
+        applicationId "com.boond.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode project.env.get("APP_VERSION_CODE").toInteger()+8694217 //need to fix weird google play old releases with giant version code

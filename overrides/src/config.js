@@ -1,32 +1,42 @@
+// Boond links. The web client is served by the same self-hosted server as the
+// API, so anything that used to point at app.raindrop.io now points at the
+// configured server. Accessors are getters because the server URL is only known
+// after configureServer() runs (first launch / settings).
+import { APP_BASE_URL } from 'data/constants/app'
+
+const repo = 'https://github.com/Boond-Dev/android'
+const server = (path = '') => `${APP_BASE_URL}${path}`
+
 export const links = {
-    stella: 'https://github.com/Boond-Dev/boond',
+    stella: repo,
     app: {
         account: {
-            lost: 'https://github.com/Boond-Dev/boond'
+            get lost() { return server('/account/lost') }
         },
         settings: {
-            account: 'https://github.com/Boond-Dev/boond',
-            backups: 'https://github.com/Boond-Dev/boond',
-            pro: 'https://github.com/Boond-Dev/boond'
-        }
+            get account() { return server('/account') },
+            get backups() { return server('/settings/backups') },
+            get pro() { return server('/settings/pro') }
+        },
+        get import() { return server('/settings/import') }
     },
     site: {
-        index: 'https://github.com/Boond-Dev/boond'
+        index: repo
     },
     help: {
-        contact: 'https://github.com/Boond-Dev/boond/issues',
-        terms: 'https://github.com/Boond-Dev/boond',
-        privacy: 'https://github.com/Boond-Dev/boond',
-        shareExtension: 'https://github.com/Boond-Dev/boond',
-        index: 'https://github.com/Boond-Dev/boond',
-        desktopApp: 'https://github.com/Boond-Dev/boond',
-        import: 'https://github.com/Boond-Dev/boond',
-        pro: 'https://github.com/Boond-Dev/boond',
-        search: 'https://github.com/Boond-Dev/boond',
+        contact: repo + '/issues',
+        terms: repo,
+        privacy: repo,
+        shareExtension: repo,
+        index: repo,
+        desktopApp: repo,
+        get import() { return server('/settings/import') },
+        pro: repo,
+        search: repo,
         highlights: {
-            index: 'https://github.com/Boond-Dev/boond',
-            add_mobile: 'https://github.com/Boond-Dev/boond'
+            index: repo,
+            add_mobile: repo
         }
     },
-    blog: 'https://github.com/Boond-Dev/boond'
+    blog: repo
 }

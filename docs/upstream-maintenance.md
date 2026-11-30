@@ -22,6 +22,16 @@ should stay untouched.
   so a failed sign-in is not swallowed
 - `src/co/form/index.js` — platform inputs, so Android keeps long-press selection/paste
 - `src/screens/auth/login/index.js` — autofill-capable sign-in form
+- `src/config.js` — account/import/backups/pro links resolve against the configured server
+- `src/screens/settings/menu/index.js` — self-hosted settings menu (no Raindrop web/desktop,
+  blog, help or support cards) plus About
+- `src/screens/settings/about/` — About screen (version, server, source code, license)
+- `src/screens/settings/import/` — in-app import screen backed by the server's web client
+- `src/screens/settings/index.js` — exports the new settings screens
+- `src/screens/collection/cover/index.js` — Boond icon-catalog picker (WebView, glyph fonts)
+- `src/screens/collection/edit/form.js` — passes the collection id to the icon picker
+- `src/co/bookmarks/item/view/cover/index.js` — favicon fallback when no cover/renderer
+- `src/data/modules/format/favicon.js` — favicon host normalization
 - `src/screens/server/` — first-launch server URL screen
 - `src/app.js` — server setup gate before navigation
 - `src/assets/languages/*.json` — Raindrop → Boond UI strings
@@ -80,7 +90,7 @@ When refreshing the overlay, verify:
 - [ ] `android/app/src/main/res/values/strings.xml` says Boond
 - [ ] launcher icons and `src/screens/auth/home/assets/logoBig*.png` use the Boond logo
 - [ ] language JSON contains no visible “Raindrop” product strings
-- [ ] `applicationId` is `io.boond.app`
+- [ ] `applicationId` is `com.boond.app`
 - [ ] public collection share URL uses `${APP_BASE_URL}/p/...`
 - [ ] no remaining `api.raindrop.io`, `app.raindrop.io`, or `rdl.ink` runtime hosts
 

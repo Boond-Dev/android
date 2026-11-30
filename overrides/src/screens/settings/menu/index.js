@@ -1,27 +1,27 @@
 import { Platform } from 'react-native'
 import t from 't'
-import { appVersion } from 'modules/native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { Form, FormSection, ScrollForm } from 'co/form'
 import { SectionText } from 'co/style/section'
 
 import Backups from '../backups/item'
-import Blog from '../blog/item'
 import Browser from '../browser/item'
-import Desktop from '../desktop/item'
 import Files from '../files/item'
-import Help from '../help/item'
 import Import from '../import/item'
 import Logout from '../logout/item'
 import Pro from '../pro/item'
 import Profile from '../profile/item'
-import Support from '../support/item'
 import Appearance from '../appearance/item'
 import Language from '../language/item'
 import ShareExtension from '../share_extension/item'
 import Server from '../server/item'
+import About from '../about/item'
 
+// Boond: upstream points at Raindrop-owned pages (web/desktop app, blog, help,
+// support). A self-hosted server has none of those, so the menu keeps only the
+// entries that work against the configured server plus an About entry.
+// Account settings, imports and backups open the server's web client.
 function SettingsMenu(props) {
     return (
         <ScrollForm>
@@ -45,12 +45,8 @@ function SettingsMenu(props) {
                 <Files last {...props} />
             </Form>
 
-            <FormSection><SectionText>Boond {appVersion} ({Platform.OS})</SectionText></FormSection>
             <Form>
-                <Desktop {...props} />
-                <Blog {...props} />
-                <Help {...props} />
-                <Support last {...props} />
+                <About last {...props} />
             </Form>
 
             <Form>

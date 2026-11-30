@@ -52,7 +52,7 @@ function CollectionForm({
 	}
 
 	const onCoverTap = ()=>
-		navigation.navigate('collection/cover', { color, onChange })
+		navigation.navigate('collection/cover', { _id, color, onChange })
 
 	const onPublicTap = ()=>
 		onChange({ public: !isPublic })

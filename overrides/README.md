@@ -8,7 +8,7 @@ self-hosted Boond server and uses the Boond name, colours, logo, and launcher ic
 
 - Repository: https://github.com/Boond-Dev/android
 - Server: https://github.com/Boond-Dev/boond
-- Package: `io.boond.app`
+- Package: `com.boond.app`
 
 ## First launch
 
@@ -93,10 +93,18 @@ files:
 
 - `src/local/server.js` — server URL storage
 - `src/data/constants/app.js` — dynamic API/public/favicon/render endpoints
+- `src/data/modules/api.js` — server error messages, no silent 401s
+- `src/data/sagas/common.js` — keeps a failed sign-in visible
+- `src/co/form/index.js` — platform inputs (selectable, pasteable on Android)
+- `src/screens/auth/login/index.js` — autofill-capable sign-in
+- `src/config.js` — account/import/backups links point at the configured server
+- `src/screens/settings/` — self-hosted settings menu, About and in-app import
+- `src/screens/collection/cover/` — Boond icon-catalog picker
+- `src/co/bookmarks/item/view/cover/` — favicon fallback for items without covers
 - `src/screens/server/` — first-launch server setup
 - `src/screens/auth/home/assets/logoBig*.png` and launcher icons — Boond branding
 - `android/app/src/main/res/values/strings.xml` — app name/share title
-- `android/app/build.gradle` — `applicationId` and release signing
+- `android/app/build.gradle` — `applicationId` (`com.boond.app`) and release signing
 - `.github/workflows/release.yml` — CI release path
 
 Keep upstream code otherwise untouched where possible.

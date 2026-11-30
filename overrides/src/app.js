@@ -102,6 +102,8 @@ function Routes({ logged }) {
                     <Stack.Screen name='settings/language' component={Settings.Language} options={Settings.Language.options} />
                     <Stack.Screen name='settings/share_extension' component={Settings.ShareExtension} options={Settings.ShareExtension.options} />
                     <Stack.Screen name='settings/server' component={Settings.Server} options={Settings.Server.options} />
+                    <Stack.Screen name='settings/import' component={Settings.Import} options={Settings.Import.options} />
+                    <Stack.Screen name='settings/about' component={Settings.About} options={Settings.About.options} />
 
                     {/* Ask */}
                     <Stack.Screen name='ask' component={Ask} options={Ask.options} />
