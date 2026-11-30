@@ -103,6 +103,8 @@ function Routes({ logged }) {
                     <Stack.Screen name='settings/share_extension' component={Settings.ShareExtension} options={Settings.ShareExtension.options} />
                     <Stack.Screen name='settings/server' component={Settings.Server} options={Settings.Server.options} />
                     <Stack.Screen name='settings/import' component={Settings.Import} options={Settings.Import.options} />
+                    <Stack.Screen name='settings/backups/s3' component={Settings.BackupsS3} options={Settings.BackupsS3.options} />
+                    <Stack.Screen name='settings/profile/tfa' component={Settings.ProfileTfa} options={Settings.ProfileTfa.options} />
                     <Stack.Screen name='settings/about' component={Settings.About} options={Settings.About.options} />
 
                     {/* Ask */}

@@ -156,6 +156,16 @@ function SettingsProfile({ navigation }) {
 					onChangeText={setNewPassword} />
 			</Form>
 
+			<FormSection><SectionText>Security</SectionText></FormSection>
+			<Form>
+				<Goto
+					last
+					icon={user?.tfa?.enabled ? 'shield-check' : 'shield'}
+					color={user?.tfa?.enabled ? 'green' : undefined}
+					label='Two-factor authentication'
+					subLabel={user?.tfa?.enabled ? 'Enabled' : 'Disabled'}
+					onPress={()=>navigation.navigate('settings/profile/tfa')} />
+			</Form>
 			<Buttons vertical>
 				<Button
 					bold

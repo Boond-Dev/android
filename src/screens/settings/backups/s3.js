@@ -1,0 +1,223 @@
+import { useEffect, useState } from 'react'
+import t from 't'
+import { Alert } from 'react-native'
+import { API_ENDPOINT_URL } from 'data/constants/app'
+
+import { ScrollForm, Form, FormSection, Input } from 'co/form'
+import Toggle from 'co/form/toggle'
+import { SectionText } from 'co/style/section'
+import Button, { Buttons } from 'co/button'
+import Goto from 'co/goto'
+
+const request = async (path, options={})=>{
+	const res = await fetch(API_ENDPOINT_URL + path, {
+		credentials: 'include',
+		headers: {
+			'Accept': 'application/json',
+			...(options.body ? { 'Content-Type': 'application/json' } : {})
+		},
+		...options
+	})
+	const json = await res.json().catch(()=>({}))
+	if (!res.ok || json.result === false)
+		throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
+	return json
+}
+
+// Boond: per-account S3 backup destination (GET/PUT/DELETE
+// /v1/user/backup_destination + /test). The operator can additionally offer a
+// shared destination; both are surfaced here.
+export default function SettingsBackupsS3() {
+	const [destination, setDestination] = useState(null)
+	const [busy, setBusy] = useState(false)
+
+	const [endpoint, setEndpoint] = useState('')
+	const [region, setRegion] = useState('us-east-1')
+	const [bucket, setBucket] = useState('')
+	const [prefix, setPrefix] = useState('')
+	const [accessKey, setAccessKey] = useState('')
+	const [secretKey, setSecretKey] = useState('')
+	const [pathStyle, setPathStyle] = useState(false)
+	const [sse, setSse] = useState('')
+	const [enabled, setEnabled] = useState(true)
+
+	const apply = destination=>{
+		setDestination(destination)
+		setEndpoint(destination.endpoint || '')
+		setRegion(destination.region || 'us-east-1')
+		setBucket(destination.bucket || '')
+		setPrefix(destination.prefix || '')
+		setAccessKey(destination.accessKey || '')
+		setSecretKey('')
+		setPathStyle(!!destination.pathStyle)
+		setSse(destination.sse || '')
+		setEnabled(destination.enabled !== false)
+	}
+
+	useEffect(()=>{
+		let alive = true
+		fetch(`${API_ENDPOINT_URL}user/backup_destination`, { credentials: 'include' })
+			.then(res=>res.json())
+			.then(json=>{ if (alive && json.destination) apply(json.destination) })
+			.catch(()=>{})
+		return ()=>{ alive = false }
+	}, [])
+
+	const onError = error=>
+		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
+
+	const reload = async ()=>{
+		try{
+			const json = await request('user/backup_destination')
+			if (json.destination)
+				apply(json.destination)
+		}catch(error){}
+	}
+
+	const onSave = async ()=>{
+		setBusy(true)
+		try{
+			const body = {
+				endpoint: endpoint.trim(),
+				region: region.trim() || 'us-east-1',
+				bucket: bucket.trim(),
+				prefix: prefix.trim(),
+				accessKey: accessKey.trim(),
+				pathStyle,
+				sse,
+				enabled
+			}
+			if (secretKey)
+				body.secretKey = secretKey
+
+			const json = await request('user/backup_destination', { method: 'PUT', body: JSON.stringify(body) })
+			apply(json.destination)
+			Alert.alert('', 'S3 destination saved')
+		}catch(error){
+			onError(error)
+		}finally{
+			setBusy(false)
+		}
+	}
+
+	const onTest = async ()=>{
+		setBusy(true)
+		try{
+			await request('user/backup_destination/test', { method: 'POST' })
+			Alert.alert('', 'Connection works')
+		}catch(error){
+			onError(error)
+		}finally{
+			setBusy(false)
+		}
+	}
+
+	const onRemove = ()=>{
+		Alert.alert('Remove S3 destination?', '', [
+			{ text: t.s('cancel'), style: 'cancel' },
+			{ text: t.s('remove'), style: 'destructive', onPress: async ()=>{
+				setBusy(true)
+				try{
+					await request('user/backup_destination', { method: 'DELETE' })
+					await reload()
+					Alert.alert('', 'S3 destination removed')
+				}catch(error){
+					onError(error)
+				}finally{
+					setBusy(false)
+				}
+			} }
+		])
+	}
+
+	if (!destination)
+		return (
+			<ScrollForm>
+				<FormSection><SectionText>Loading…</SectionText></FormSection>
+			</ScrollForm>
+		)
+
+	if (destination.operator && !destination.configured)
+		return (
+			<ScrollForm>
+				<FormSection>
+					<SectionText>The server provides a shared S3 destination. Add your own below to override it.</SectionText>
+				</FormSection>
+
+				<Form>
+					<Goto last icon='file-cloud' color='green' label='Shared by the server' subLabel='Active' />
+				</Form>
+
+				<FormSection><SectionText>Your own destination</SectionText></FormSection>
+				<Form>
+					<Input value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
+					<Input value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
+					<Input value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
+					<Input value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
+					<Input value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
+					<Input last value={secretKey} placeholder='Secret key' autoCapitalize='none' autoCorrect={false} secureTextEntry onChangeText={setSecretKey} />
+				</Form>
+
+				<Buttons vertical>
+					<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
+				</Buttons>
+			</ScrollForm>
+		)
+
+	return (
+		<ScrollForm>
+			<FormSection><SectionText>S3 destination</SectionText></FormSection>
+
+			{destination.configured && (
+				<Form>
+					<Goto
+						last
+						icon='file-cloud'
+						color={destination.lastTestOk === false ? 'danger' : 'green'}
+						label={destination.lastTestOk === false ? 'Last test failed' : (destination.lastTestOk ? 'Working' : 'Not tested yet')}
+						subLabel={destination.lastTestError || ''} />
+				</Form>
+			)}
+
+			<Form>
+				<Input value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
+				<Input value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
+				<Input value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
+				<Input value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
+				<Input value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
+				<Input
+					last
+					value={secretKey}
+					placeholder={destination.hasSecret ? 'Secret key (saved, leave empty to keep)' : 'Secret key'}
+					autoCapitalize='none'
+					autoCorrect={false}
+					secureTextEntry
+					onChangeText={setSecretKey} />
+			</Form>
+
+			<Form>
+				<Toggle icon='lock' label='Path style' value={pathStyle} onChange={setPathStyle} />
+				<Toggle icon='shield-check' label='Enabled' value={enabled} onChange={setEnabled} />
+				<Input
+					last
+					value={sse}
+					placeholder='Server-side encryption (AES256, aws:kms or empty)'
+					autoCapitalize='none'
+					autoCorrect={false}
+					onChangeText={setSse} />
+			</Form>
+
+			<Buttons vertical>
+				<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
+				<Button disabled={busy || !destination.configured} title='Test connection' onPress={onTest} />
+				{destination.configured && (
+					<Button disabled={busy} title='Remove destination' onPress={onRemove} />
+				)}
+			</Buttons>
+		</ScrollForm>
+	)
+}
+
+SettingsBackupsS3.options = {
+	title: 'S3 destination'
+}

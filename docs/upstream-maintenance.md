@@ -27,7 +27,9 @@ should stay untouched.
   blog, help or support cards) plus About
 - `src/screens/settings/about/` — About screen (version, server, source code, license)
 - `src/screens/settings/profile/` — native account settings (full name, username, email, password, avatar)
-- `src/screens/settings/backups/` — native backup list/create/download
+- `src/screens/settings/profile/tfa.js` — two-factor setup and disable (`/v1/user/tfa`)
+- `src/screens/settings/backups/` — native backup list/create/download and S3 push
+- `src/screens/settings/backups/s3.js` — per-account S3 destination (save/test/remove)
 - `src/screens/settings/import/` — native import (file picker, parse, persist with progress)
 - `src/modules/native.js` and `android/.../nativebridge/NativeBridge.kt` — authenticated downloads
 - `src/screens/settings/index.js` — exports the new settings screens
@@ -62,9 +64,6 @@ On Windows:
 git clone --depth 1 https://github.com/raindropio/android.git C:\tmp\raindrop-android
 Set-Location C:\tmp\raindrop-android
 C:\repos\boond-android\scripts\apply-overrides.ps1
-npm ci
-npm run local:prod
-```
 
 If upstream changed a file that Boond patches, re-apply the Boond change into
 `overrides/`, rebuild, and commit the refreshed overlay. Never edit only the working
