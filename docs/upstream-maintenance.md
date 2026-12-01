@@ -23,8 +23,8 @@ should stay untouched.
 - `src/co/form/index.js` — platform inputs, so Android keeps long-press selection/paste
 - `src/screens/auth/login/index.js` — autofill-capable sign-in form
 - `src/config.js` — account/import/backups/pro links resolve against the configured server
-- `src/screens/settings/menu/index.js` — self-hosted settings menu (no Raindrop web/desktop,
-  blog, help or support cards) plus About
+- `src/screens/settings/menu/index.js` — self-hosted settings menu: no Raindrop web/desktop,
+  blog, help, support or Go Pro cards; About added
 - `src/screens/settings/about/` — About screen (version, server, source code, license)
 - `src/screens/settings/profile/` — native account settings (full name, username, email, password, avatar)
 - `src/screens/settings/profile/tfa.js` — two-factor setup and disable (`/v1/user/tfa`)

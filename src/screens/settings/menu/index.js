@@ -10,7 +10,6 @@ import Browser from '../browser/item'
 import Files from '../files/item'
 import Import from '../import/item'
 import Logout from '../logout/item'
-import Pro from '../pro/item'
 import Profile from '../profile/item'
 import Appearance from '../appearance/item'
 import Language from '../language/item'
@@ -21,13 +20,13 @@ import About from '../about/item'
 // Boond: upstream points at Raindrop-owned pages (web/desktop app, blog, help,
 // support). A self-hosted server has none of those, so the menu keeps only the
 // entries that work against the configured server plus an About entry.
-// Account settings, imports and backups open the server's web client.
+// Billing is disabled on the server (every account is entitled), so there is no
+// Go Pro card either.
 function SettingsMenu(props) {
     return (
         <ScrollForm>
             <Form>
-                <Profile {...props} />
-                <Pro last {...props} />
+                <Profile last {...props} />
             </Form>
 
             <FormSection><SectionText>{t.s('appSettings')}</SectionText></FormSection>
