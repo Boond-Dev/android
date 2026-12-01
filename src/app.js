@@ -21,7 +21,6 @@ import Create from 'screens/create'
 import * as Group from 'screens/group'
 import * as Tag from 'screens/tag'
 import * as Settings from 'screens/settings'
-import Ask from 'screens/ask'
 
 //deep links
 const linking = {
@@ -107,8 +106,7 @@ function Routes({ logged }) {
                     <Stack.Screen name='settings/profile/tfa' component={Settings.ProfileTfa} options={Settings.ProfileTfa.options} />
                     <Stack.Screen name='settings/about' component={Settings.About} options={Settings.About.options} />
 
-                    {/* Ask */}
-                    <Stack.Screen name='ask' component={Ask} options={Ask.options} />
+
                 </Stack.Group>
             ) : (
                 <Stack.Group>

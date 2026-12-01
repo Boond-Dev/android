@@ -99,6 +99,7 @@ files:
 - `src/screens/auth/login/index.js` — autofill-capable sign-in
 - `src/config.js` — account/import/backups links point at the configured server
 - `src/screens/settings/` — self-hosted menu, About, native account/backups/import, S3 destination, 2FA
+- `src/screens/space/` and `src/screens/browser/internal/footer.js` — no AI (Stella) entry points
 - `src/screens/collection/cover/` — Boond icon-catalog picker
 - `src/co/bookmarks/item/view/cover/` — favicon fallback for items without covers
 - `src/screens/server/` — first-launch server setup

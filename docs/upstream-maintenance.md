@@ -39,6 +39,8 @@ should stay untouched.
 - `src/data/modules/format/favicon.js` — favicon host normalization
 - `src/screens/server/` — first-launch server URL screen
 - `src/app.js` — server setup gate before navigation
+- `src/screens/space/home/index.js` and `src/screens/space/browse/index.js` — no AI (Stella) header button
+- `src/screens/browser/internal/footer.js` — no AI action in the in-app browser toolbar
 - `src/assets/languages/*.json` — Raindrop → Boond UI strings
 - launcher/auth logo assets
 - `android/app/build.gradle` and `strings.xml` — app id, signing, Boond name

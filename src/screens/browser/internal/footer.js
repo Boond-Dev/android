@@ -21,9 +21,6 @@ export default function OpenInternalFooter({ navigation, bookmark, view }) {
     const onShare = ()=>
         shareBookmark(bookmark)
 
-    const onAsk = ()=>
-        navigation.navigate('ask', { raindropId: bookmark._id })
-
     const onOpen = ()=>
         system({ bookmark })
 
@@ -51,10 +48,6 @@ export default function OpenInternalFooter({ navigation, bookmark, view }) {
             <Button
                 icon='share'
                 onPress={onShare} />
-
-            <Button
-                icon='bard'
-                onPress={onAsk} />
 
             <Button
                 icon='chrome'
