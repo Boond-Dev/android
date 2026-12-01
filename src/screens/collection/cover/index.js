@@ -4,14 +4,18 @@ import t from 't'
 import { Alert } from 'react-native'
 import { useTheme } from 'styled-components/native'
 import { WebView } from 'react-native-webview'
-import { API_ENDPOINT_URL } from 'data/constants/app'
+import { API_ENDPOINT_URL, APP_BASE_URL } from 'data/constants/app'
 
 // Boond: collection icons live in the server's icon catalog (the same picker the
 // web client uses). The glyphs are WOFF2 fonts served by the server, which the
 // RN text layer cannot load, so the picker runs inside a WebView: it searches
 // /v1/collections/covers, renders the glyphs with the pack fonts, rasterizes the
-// chosen glyph to a PNG and uploads it as the collection cover (existing
-// collections), or hands the PNG data URL back to the draft (new collections).
+// chosen glyph to a PNG and uploads it as the collection cover.
+//
+// The WebView is loaded with `baseUrl` set to the server origin on purpose: a
+// document loaded from inline HTML otherwise has a `null` origin, so the
+// session is not sent and the browser blocks the catalog search, the pack fonts
+// and the cover upload (the server only allows its configured origins in CORS).
 const html = ({ api, collectionId, colors, labels }) => `<!doctype html>
 <html><head>
 <meta charset="utf-8">
@@ -65,21 +69,38 @@ function loadFont(pack){
   return p;
 }
 
-async function search(q){
+function showMessage(text){
   const scroll = document.getElementById('scroll');
   scroll.innerHTML = '';
-  scroll.appendChild(el('div','','')).id='hint';
-  const hint = document.getElementById('hint');
-  hint.textContent = q ? LABELS.loading : LABELS.hint;
+  const hint = el('div','',text);
+  hint.id = 'hint';
+  scroll.appendChild(hint);
+}
+
+async function search(q){
+  const scroll = document.getElementById('scroll');
+  if (!q){ showMessage(LABELS.hint); return }
+  showMessage(LABELS.loading);
+
   let items = [];
   try{
     const r = await fetch(API + 'collections/covers/' + encodeURIComponent(q), {credentials:'include'});
+    if (!r.ok){
+      const j = await r.json().catch(()=>({}));
+      showMessage(LABELS.failed + ' (' + (j.errorMessage || j.error || r.status) + ')');
+      return;
+    }
     const j = await r.json();
     if (j && Array.isArray(j.items)) items = j.items;
-  }catch(e){}
-  if (q !== document.getElementById('q').value) return;
+  }catch(e){
+    showMessage(LABELS.failed + ' (' + (e && e.message || e) + ')');
+    return;
+  }
+
+  if (q !== document.getElementById('q').value.trim()) return;
   scroll.innerHTML = '';
-  if (!items.length){ scroll.appendChild(el('div','',LABELS.empty)).id='hint'; return }
+  if (!items.length){ showMessage(LABELS.empty); return }
+
   for (const group of items){
     if (!group.icons || !group.icons.length) continue;
     scroll.appendChild(el('h3','',group.title));
@@ -88,8 +109,7 @@ async function search(q){
       const cell = el('div','icon');
       cell.title = icon.title || icon.key || '';
       cell.style.setProperty('--f', '"' + family(icon.pack) + '"');
-      const glyph = el('i','',icon.glyph);
-      cell.appendChild(glyph);
+      cell.appendChild(el('i','',icon.glyph));
       cell.addEventListener('click', ()=>pick(icon));
       grid.appendChild(cell);
       loadFont(icon.pack);
@@ -99,6 +119,11 @@ async function search(q){
 }
 
 async function pick(icon){
+  if (!COLLECTION_ID || COLLECTION_ID <= 0){
+    post({type:'error', message:LABELS.saveFirst});
+    return
+  }
+
   const busy = document.getElementById('busy');
   busy.style.display = 'flex';
   try{
@@ -113,16 +138,15 @@ async function pick(icon){
     ctx.font = '112px "' + family(icon.pack) + '"';
     ctx.fillStyle = '#000';
     ctx.fillText(icon.glyph, size/2, size/2 + 4);
-    const dataUrl = canvas.toDataURL('image/png');
-    if (!COLLECTION_ID || COLLECTION_ID <= 0){ post({type:'select', cover:dataUrl}); return }
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('could not rasterize icon');
+
     const form = new FormData();
     form.append('cover', blob, 'icon.png');
     const r = await fetch(API + 'collection/' + COLLECTION_ID + '/cover', {method:'PUT', body:form, credentials:'include'});
     const j = await r.json().catch(()=>({}));
     if (!r.ok || !j.result) throw new Error(j.errorMessage || j.error || ('HTTP ' + r.status));
-    const cover = (j.item && j.item.cover && j.item.cover[0]) || dataUrl;
-    post({type:'select', cover});
+    post({type:'select', cover:(j.item && j.item.cover && j.item.cover[0]) || ''});
   }catch(e){
     post({type:'error', message: String(e && e.message || e)});
   }finally{
@@ -131,7 +155,7 @@ async function pick(icon){
 }
 
 async function reset(){
-  if (!COLLECTION_ID || COLLECTION_ID <= 0) { post({type:'select', cover:''}); return }
+  if (!COLLECTION_ID || COLLECTION_ID <= 0){ post({type:'select', cover:''}); return }
   const busy = document.getElementById('busy');
   busy.style.display = 'flex';
   try{
@@ -157,7 +181,6 @@ document.getElementById('q').addEventListener('input', (e)=>{
   timer = setTimeout(()=>search(q), 300);
 });
 document.getElementById('clear').addEventListener('click', reset);
-search('');
 </script>
 </body></html>`
 
@@ -179,7 +202,9 @@ function CollectionCovers({ route: { params = {} }, navigation }) {
 			hint: 'Search an icon to get started',
 			loading: 'Searching…',
 			empty: 'No icons found',
-			saving: 'Saving…'
+			failed: 'Search failed',
+			saving: 'Saving…',
+			saveFirst: 'Save the collection first, then choose its icon'
 		}
 		return {
 			html: html({
@@ -187,7 +212,8 @@ function CollectionCovers({ route: { params = {} }, navigation }) {
 				collectionId: params._id,
 				colors,
 				labels
-			})
+			}),
+			baseUrl: APP_BASE_URL
 		}
 	}, [theme.dark, theme.background.regular, theme.background.alternative, theme.text.regular, theme.color.border, theme.color.accent, params._id])
 
