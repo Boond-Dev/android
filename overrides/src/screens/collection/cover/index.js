@@ -6,16 +6,19 @@ import { useTheme } from 'styled-components/native'
 import { WebView } from 'react-native-webview'
 import { API_ENDPOINT_URL, APP_BASE_URL } from 'data/constants/app'
 
-// Boond: collection icons live in the server's icon catalog (the same picker the
-// web client uses). The glyphs are WOFF2 fonts served by the server, which the
-// RN text layer cannot load, so the picker runs inside a WebView: it searches
-// /v1/collections/covers, renders the glyphs with the pack fonts, rasterizes the
-// chosen glyph to a PNG and uploads it as the collection cover.
+// Boond: collection icons come from the server's catalog, exactly like the web
+// client's picker. Two kinds of icons exist there:
+//   - font packs (glyph + woff2), which the RN text layer cannot render;
+//   - SVG packs, served as image URLs (`png`).
+// Both are unnecessary to keep around in a WebView UI, but rendering them needs
+// a browser, so the picker runs in one. Selecting an icon rasterizes it to a
+// 128x128 PNG and uploads it as the collection cover: covers must be http(s)
+// URLs, the media validator rejects data: URLs, and Android's image pipeline
+// cannot decode SVG.
 //
-// The WebView is loaded with `baseUrl` set to the server origin on purpose: a
-// document loaded from inline HTML otherwise has a `null` origin, so the
-// session is not sent and the browser blocks the catalog search, the pack fonts
-// and the cover upload (the server only allows its configured origins in CORS).
+// The document is loaded with `baseUrl` set to the server origin on purpose:
+// inline HTML otherwise has a null origin, so cookies are withheld and CORS
+// blocks the catalog search, the pack fonts and the upload.
 const html = ({ api, collectionId, colors, labels }) => `<!doctype html>
 <html><head>
 <meta charset="utf-8">
@@ -23,27 +26,35 @@ const html = ({ api, collectionId, colors, labels }) => `<!doctype html>
 <style>
 :root{color-scheme:${colors.dark ? 'dark' : 'light'}}
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;height:100%;background:${colors.background};color:${colors.text};font:15px -apple-system,Roboto,sans-serif}
+html,body{margin:0;padding:0;height:100%;background:${colors.background};color:${colors.text};font:15px -apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 #wrap{display:flex;flex-direction:column;height:100%}
-#bar{padding:10px 12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid ${colors.border}}
-#q{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:10px;border:1px solid ${colors.border};background:transparent;color:${colors.text};font-size:15px;outline:none}
-#clear{border:0;background:transparent;color:${colors.accent};font-size:15px;padding:8px}
-#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:24px}
-h3{margin:16px 12px 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;opacity:.55}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;padding:0 10px}
-.icon{display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;cursor:pointer;background:${colors.card};overflow:hidden}
-.icon:active{opacity:.6}
-.icon i{font-size:28px;line-height:1;font-style:normal;font-family:var(--f)}
-#hint{padding:28px 16px;text-align:center;opacity:.5;font-size:14px}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 12px 12px}
+#search{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:12px;background:${colors.field}}
+#search svg{flex:none;opacity:.5}
+#q{flex:1;min-width:0;border:0;background:transparent;color:${colors.text};font:16px -apple-system,Roboto,sans-serif;outline:none;padding:0}
+#q::-webkit-search-cancel-button{display:none}
+#x{border:0;background:transparent;color:${colors.text};opacity:.5;font-size:18px;line-height:1;padding:4px 2px;display:none}
+#remove{border:0;background:transparent;color:${colors.accent};font-size:16px;padding:6px 2px}
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:32px}
+h3{margin:20px 16px 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:0 8px}
+.cell{display:flex;align-items:center;justify-content:center;padding:8px 0;border-radius:10px}
+.cell:active{opacity:.55}
+.cell img,.cell i{display:block;width:44px;height:44px;object-fit:contain;font-size:38px;line-height:44px;text-align:center;font-style:normal;color:${colors.text}}
+#hint{padding:32px 20px;text-align:center;opacity:.5;font-size:14px}
 #busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:${colors.background}cc;font-size:15px}
 </style></head>
 <body>
 <div id="wrap">
   <div id="bar">
-    <input id="q" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${labels.search}">
-    <button id="clear" type="button">${labels.reset}</button>
+    <div id="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${colors.text}" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
+      <input id="q" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${labels.search}">
+      <button id="x" type="button">&times;</button>
+    </div>
+    <button id="remove" type="button">${labels.reset}</button>
   </div>
-  <div id="scroll"><div id="hint">${labels.hint}</div></div>
+  <div id="scroll"></div>
 </div>
 <div id="busy">${labels.saving}</div>
 <script>
@@ -55,6 +66,15 @@ const post = (msg)=>window.ReactNativeWebView.postMessage(JSON.stringify(msg));
 const el = (tag, cls, text)=>{const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n;};
 
 function family(pack){ return 'boond-icon-' + pack }
+
+// The catalog's image URLs point at the API origin, which is the same origin as
+// this document on a normal single-host deployment. Only ask for CORS when it
+// really is cross-origin: a crossOrigin request without an ACAO header would
+// fail to load at all, while a plain <img> still displays it.
+function sameOrigin(url){
+  try{ return new URL(url, location.href).origin === location.origin }catch(e){ return false }
+}
+
 function loadFont(pack){
   if (fonts.has(pack)) return fonts.get(pack);
   const p = (async()=>{
@@ -77,9 +97,33 @@ function showMessage(text){
   scroll.appendChild(hint);
 }
 
+function makeCell(icon){
+  const cell = el('div','cell');
+  cell.title = icon.title || icon.key || '';
+
+  if (icon.png){
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    if (sameOrigin(icon.png))
+      img.crossOrigin = 'anonymous';
+    img.src = icon.png;
+    cell.appendChild(img);
+  }else if (icon.glyph && icon.pack){
+    const glyph = el('i','',icon.glyph);
+    glyph.style.fontFamily = '"' + family(icon.pack) + '"';
+    cell.appendChild(glyph);
+    loadFont(icon.pack);
+  }else{
+    return null;
+  }
+
+  cell.addEventListener('click', ()=>pick(icon));
+  return cell;
+}
+
 async function search(q){
-  const scroll = document.getElementById('scroll');
-  if (!q){ showMessage(LABELS.hint); return }
   showMessage(LABELS.loading);
 
   let items = [];
@@ -98,24 +142,46 @@ async function search(q){
   }
 
   if (q !== document.getElementById('q').value.trim()) return;
-  scroll.innerHTML = '';
-  if (!items.length){ showMessage(LABELS.empty); return }
 
+  const scroll = document.getElementById('scroll');
+  scroll.innerHTML = '';
+
+  let shown = 0;
   for (const group of items){
     if (!group.icons || !group.icons.length) continue;
-    scroll.appendChild(el('h3','',group.title));
     const grid = el('div','grid');
     for (const icon of group.icons){
-      const cell = el('div','icon');
-      cell.title = icon.title || icon.key || '';
-      cell.style.setProperty('--f', '"' + family(icon.pack) + '"');
-      cell.appendChild(el('i','',icon.glyph));
-      cell.addEventListener('click', ()=>pick(icon));
-      grid.appendChild(cell);
-      loadFont(icon.pack);
+      const cell = makeCell(icon);
+      if (cell){ grid.appendChild(cell); shown++ }
     }
+    if (!grid.children.length) continue;
+    scroll.appendChild(el('h3','',group.title));
     scroll.appendChild(grid);
   }
+
+  if (!shown) showMessage(q ? LABELS.empty : LABELS.hint);
+}
+
+function loadImage(url){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    if (sameOrigin(url))
+      img.crossOrigin = 'anonymous';
+    img.onload = ()=>resolve(img);
+    img.onerror = ()=>reject(new Error('could not load icon'));
+    img.src = url;
+  });
+}
+
+function upload(blob){
+  const form = new FormData();
+  form.append('cover', blob, 'icon.png');
+  return fetch(API + 'collection/' + COLLECTION_ID + '/cover', {method:'PUT', body:form, credentials:'include'})
+    .then(async r=>{
+      const j = await r.json().catch(()=>({}));
+      if (!r.ok || !j.result) throw new Error(j.errorMessage || j.error || ('HTTP ' + r.status));
+      return (j.item && j.item.cover && j.item.cover[0]) || '';
+    });
 }
 
 async function pick(icon){
@@ -127,26 +193,28 @@ async function pick(icon){
   const busy = document.getElementById('busy');
   busy.style.display = 'flex';
   try{
-    await loadFont(icon.pack);
     const size = 128;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0,0,size,size);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '112px "' + family(icon.pack) + '"';
-    ctx.fillStyle = '#000';
-    ctx.fillText(icon.glyph, size/2, size/2 + 4);
+
+    if (icon.png){
+      const img = await loadImage(icon.png);
+      ctx.drawImage(img, 0, 0, size, size);
+    }else{
+      await loadFont(icon.pack);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '112px "' + family(icon.pack) + '"';
+      ctx.fillStyle = '#000';
+      ctx.fillText(icon.glyph, size/2, size/2 + 4);
+    }
+
     const blob = await new Promise(resolve=>canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('could not rasterize icon');
 
-    const form = new FormData();
-    form.append('cover', blob, 'icon.png');
-    const r = await fetch(API + 'collection/' + COLLECTION_ID + '/cover', {method:'PUT', body:form, credentials:'include'});
-    const j = await r.json().catch(()=>({}));
-    if (!r.ok || !j.result) throw new Error(j.errorMessage || j.error || ('HTTP ' + r.status));
-    post({type:'select', cover:(j.item && j.item.cover && j.item.cover[0]) || ''});
+    post({type:'select', cover: await upload(blob)});
   }catch(e){
     post({type:'error', message: String(e && e.message || e)});
   }finally{
@@ -175,12 +243,26 @@ async function reset(){
 }
 
 let timer = null;
-document.getElementById('q').addEventListener('input', (e)=>{
+const input = document.getElementById('q');
+const clear = document.getElementById('x');
+
+input.addEventListener('input', (e)=>{
   const q = e.target.value.trim();
+  clear.style.display = q ? 'block' : 'none';
   clearTimeout(timer);
   timer = setTimeout(()=>search(q), 300);
 });
-document.getElementById('clear').addEventListener('click', reset);
+
+clear.addEventListener('click', ()=>{
+  input.value = '';
+  clear.style.display = 'none';
+  search('');
+  input.focus();
+});
+
+document.getElementById('remove').addEventListener('click', reset);
+
+search('');
 </script>
 </body></html>`
 
@@ -191,14 +273,13 @@ function CollectionCovers({ route: { params = {} }, navigation }) {
 		const colors = {
 			dark: !!theme.dark,
 			background: theme.background.regular,
-			card: theme.background.alternative || theme.background.regular,
+			field: theme.background.alternative || theme.background.regular,
 			text: theme.text.regular,
-			border: theme.color.border,
 			accent: theme.color.accent
 		}
 		const labels = {
 			search: t.s('search') || 'Search',
-			reset: t.s('remove') || 'Remove',
+			reset: t.s('remove') || 'Delete',
 			hint: 'Search an icon to get started',
 			loading: 'Searching…',
 			empty: 'No icons found',
@@ -215,7 +296,7 @@ function CollectionCovers({ route: { params = {} }, navigation }) {
 			}),
 			baseUrl: APP_BASE_URL
 		}
-	}, [theme.dark, theme.background.regular, theme.background.alternative, theme.text.regular, theme.color.border, theme.color.accent, params._id])
+	}, [theme.dark, theme.background.regular, theme.background.alternative, theme.text.regular, theme.color.accent, params._id])
 
 	const onMessage = ({ nativeEvent })=>{
 		let msg = {}
