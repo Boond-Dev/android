@@ -1,0 +1,32 @@
+Boond is a bookmark manager for people who run their own server.
+
+Save links, organise them into nested collections, tag and search them, highlight the parts worth remembering, and keep all of it on hardware you control. The app connects to your own Boond server, so your bookmarks, files and backups never pass through ours. There is no "ours".
+
+WHAT YOU CAN DO
+
+• Save anything — articles, videos, images, files and plain links
+• Organise into nested collections, with icons picked from a built-in catalogue of nineteen icon packs
+• Tag, filter and sort without fighting the interface
+• Search across titles, excerpts, notes and tags
+• Highlight passages and add notes, then browse every highlight in one place
+• Read in a clean reader view with adjustable typography
+• Save from any other app through the Android share sheet
+• Import your existing library: Netscape HTML, CSV, TXT, JSON and Evernote ENEX
+• Back up on demand, download the archive, or push it to your own S3 bucket
+• Protect the account with two-factor authentication
+• Light and dark themes, right-to-left layouts and the phone's own language
+
+BUILT FOR ONE SERVER, NOT A CROWD
+
+On first launch the app asks for your server's URL and remembers it. Every request after that goes to that single host. There are no analytics SDKs, no advertising identifiers and no third-party services in the request path: your session cookie stays on your device, and the only network peers are your server and the sites you bookmark.
+
+YOU NEED A SERVER
+
+This is a client, not a hosted service. You need a Boond server (Docker image or Go binary) and an account on it. If you do not have one, the app cannot do anything for you.
+
+OPEN SOURCE
+
+Android client: https://github.com/Boond-Dev/android
+Server: https://github.com/Boond-Dev/boond
+
+Both are MIT licensed. Self-host it, read the code, change the colours, run it for your family. That is the point.

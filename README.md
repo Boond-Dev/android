@@ -85,6 +85,12 @@ CI builds release artifacts for **`armeabi-v7a` and `arm64-v8a` only** — the n
 build dominates the job and x86 targets are only needed for emulators, which local
 builds still include (see `reactNativeArchitectures` in `android/gradle.properties`).
 
+## Play Store
+
+Everything for a store submission - icon, feature graphic, brand lockups, listing
+copy, privacy policy, data-safety and content-rating answers, screenshot
+instructions - lives in [`docs/play-store/`](docs/play-store). The demo account
+used for screenshots is created with [`scripts/seed-demo-user.ps1`](scripts/seed-demo-user.ps1).
 ## Upstream maintenance
 
 The app is based on the upstream Raindrop Android client. Future upstream updates
