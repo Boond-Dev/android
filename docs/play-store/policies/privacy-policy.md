@@ -1,4 +1,6 @@
-# Privacy policy (template)
+# Privacy policy (template for server operators)
+
+> The app's own policy is [PRIVACY.md](../../../PRIVACY.md) at the repository root — use that one in Play Console. This file is for someone who runs a Boond server for other people and needs a policy covering the data on it.
 
 > Host this at a public URL (GitHub Pages, the server itself, anywhere) and put
 > that URL in Play Console → App content → Privacy policy. Replace everything in

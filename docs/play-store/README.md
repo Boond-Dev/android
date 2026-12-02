@@ -24,7 +24,7 @@ docs/play-store/
 | 512×512 store icon | ✅ `graphics/icon-512.png` |
 | 1024×500 feature graphic | ✅ `graphics/feature-graphic-1024x500.png` |
 | Title / short / full description | ✅ `listing/en-US/` |
-| Privacy policy | ✅ template in `policies/privacy-policy.md` — **host it and fill the placeholders** |
+| Privacy policy | ✅ [`PRIVACY.md`](../../PRIVACY.md) (canonical, linkable from Play Console); `policies/privacy-policy.md` is the template for people hosting a server for others |
 | Data safety answers | ✅ `policies/data-safety.md` |
 | Content rating prep | ✅ `policies/content-rating.md` |
 | Phone screenshots | ⬜ capture from a device, see `screenshots/README.md` |

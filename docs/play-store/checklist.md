@@ -20,7 +20,7 @@ Work top to bottom; each line is a thing that blocks the next one if skipped.
 
 ## 1. App content (Console left menu)
 
-- [ ] **Privacy policy** — host `policies/privacy-policy.md`, paste the URL
+- [ ] **Privacy policy** — `PRIVACY.md` at the repo root; use `https://github.com/Boond-Dev/android/blob/main/PRIVACY.md` or host it on your own domain
 - [ ] **App access** — "All functionality is available without special access"?
       No: the app needs an account on the user's own server. Choose
       *All or some functionality is restricted* and give test credentials

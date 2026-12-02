@@ -9,6 +9,7 @@ self-hosted Boond server and uses the Boond name, colours, logo, and launcher ic
 - Repository: https://github.com/Boond-Dev/android
 - Server: https://github.com/Boond-Dev/boond
 - Package: `com.boond.app`
+- Privacy policy: [PRIVACY.md](PRIVACY.md)
 
 ## First launch
 
