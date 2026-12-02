@@ -1,5 +1,6 @@
 import { Image } from 'react-native'
 import t from 't'
+import { getServerUrl, serverLabel } from 'local/server'
 
 import { Form } from 'co/form'
 import Goto from 'co/goto'
@@ -50,6 +51,16 @@ function AuthWelcome({ navigation }) {
 					icon='google' variant='fill' color='google'
 					label={`${t.s('signInSocial')} Google`}
 					onPress={onGoogle} />
+			</Form>
+
+			{/* Boond: show which server this is signing in to, and let it be changed */}
+			<Form>
+				<Goto
+					last
+					icon='server'
+					label='Server'
+					subLabel={serverLabel(getServerUrl())}
+					onPress={()=>navigation.navigate('server')} />
 			</Form>
 		</WelcomeView>
 	)

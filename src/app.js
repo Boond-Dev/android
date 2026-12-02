@@ -7,8 +7,10 @@ import { useSelector, useDispatch } from 'react-redux'
 import { userStatus } from 'data/selectors/user'
 import { refresh } from 'data/actions/user'
 import { configureServer } from 'data/constants/app'
-import { getServerUrl, saveServerUrl } from 'local/server'
+import { getServerUrl, subscribeServer } from 'local/server'
+import { useSwitchServer } from 'local/switchServer'
 import ServerSetup from 'screens/server'
+import ServerChange from 'screens/server/change'
 
 import PushNotifications from './push-notifications'
 import * as Auth from 'screens/auth'
@@ -115,6 +117,7 @@ function Routes({ logged }) {
                     <Stack.Screen name='register' component={Auth.Register} options={Auth.Register.options} />
                     <Stack.Screen name='native' component={Auth.Native} options={Auth.Native.options} />
                     <Stack.Screen name='tfa' component={Auth.TFA} options={Auth.TFA.options} />
+                    <Stack.Screen name='server' component={ServerChange} options={ServerChange.options} />
                 </Stack.Group>
             )}
         </Stack.Navigator>
@@ -128,21 +131,22 @@ if (initialServer)
 export default function App() {
     const dispatch = useDispatch()
     const [server, setServer] = useState(getServerUrl())
+    const switchServer = useSwitchServer()
+
+    //the server can be changed from the sign-in screen or Settings
+    useEffect(()=>subscribeServer(setServer), [])
 
     //auth
     const logged = useSelector(state=>userStatus(state).authorized=='yes')
     useEffect(()=>{ if (server) dispatch(refresh()) }, [dispatch, server])
 
     if (!server)
-        return (<ServerSetup onDone={url=>{
-            const saved = saveServerUrl(url)
-            configureServer(saved)
-            setServer(saved)
-        }} />)
+        return (<ServerSetup mode='onboarding' onSubmit={switchServer} />)
 
     return (
         <PushNotifications>
-            <NavigationContainer linking={linking}>
+            {/* keyed by server: a different server starts from a clean navigation state */}
+            <NavigationContainer key={server} linking={linking}>
                 <Routes
                     logged={logged} />
             </NavigationContainer>

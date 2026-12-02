@@ -15,7 +15,6 @@ should stay untouched.
 
 `overrides/` currently covers:
 
-- `src/local/server.js` — persisted server URL storage
 - `src/data/constants/app.js` — dynamic API/public/favicon/render endpoints
 - `src/data/modules/api.js` — keeps the API's own error message on failed requests
 - `src/data/sagas/common.js` — only drops a session on 401 when one actually exists,
@@ -37,8 +36,13 @@ should stay untouched.
 - `src/screens/collection/edit/form.js` — passes the collection id to the icon picker
 - `src/co/bookmarks/item/view/cover/index.js` — favicon fallback when no cover/renderer
 - `src/data/modules/format/favicon.js` — favicon host normalization
-- `src/screens/server/` — first-launch server URL screen
-- `src/app.js` — server setup gate before navigation
+- `src/screens/server/` — server address screen (onboarding + change), verifies the server before saving;
+  `change.js` is the Settings / sign-in variant
+- `src/local/server.js` — persisted server URL, change subscription, `checkServer` probe
+- `src/local/switchServer.js` — switching servers signs out, clears local data and returns to sign-in
+- `src/screens/auth/home/index.js` — shows the active server on the sign-in screen with a Change entry
+- `src/screens/auth/home/assets/logoBig*.png` — bare Boond drop on a transparent background
+- `src/app.js` — server setup gate before navigation, `server` route, navigator keyed by server
 - `src/screens/space/home/index.js` and `src/screens/space/browse/index.js` — no AI (Stella) header button
 - `src/screens/browser/internal/footer.js` — no AI action in the in-app browser toolbar
 - `src/assets/languages/*.json` — Raindrop → Boond UI strings
