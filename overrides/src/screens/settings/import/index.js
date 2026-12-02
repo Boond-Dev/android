@@ -35,7 +35,7 @@ function SettingsImport({ navigation }) {
 
 	const importTree = async (nodes, onProgress)=>{
 		let bookmarks = 0
-		const runNode = async (node, parentId, root)=>{
+		const runNode = async (node, parentId)=>{
 			let collectionId = -1
 
 			if (node.title && node.title != 'Unsorted' && node.title != 'Uncategorized'){
@@ -66,11 +66,11 @@ function SettingsImport({ navigation }) {
 			}
 
 			for (const child of node.folders || [])
-				await runNode(child, collectionId > 0 ? collectionId : 0, false)
+				await runNode(child, collectionId > 0 ? collectionId : 0)
 		}
 
 		for (const node of nodes)
-			await runNode(node, 0, true)
+			await runNode(node, 0)
 
 		return bookmarks
 	}
@@ -84,7 +84,7 @@ function SettingsImport({ navigation }) {
 				Alert.alert(t.s('error'), error?.message)
 		}
 
-		if (!files.length)
+		if (!files?.length)
 			return
 
 		const file = files[0]
@@ -117,6 +117,8 @@ function SettingsImport({ navigation }) {
 				[{ text: 'OK', onPress: ()=>navigation.goBack() }]
 			)
 		}catch(error){
+			//part of the file may already be on the server: show it
+			dispatch(loadCollections())
 			Alert.alert(t.s('error'), error?.message || 'Import failed')
 		}finally{
 			setBusy(false)

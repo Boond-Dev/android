@@ -53,7 +53,7 @@ object NetworkGuard {
     private const val TAG = "NetworkGuard"
 
     private val USER_AGENT: String =
-        "Raindrop/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
+        "Boond/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
             .filter { it.code in 0x20..0x7e }
 
     fun install(context: Context) {

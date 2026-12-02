@@ -202,13 +202,17 @@ function* logout({ ignore=false, all=false }) {
 	if (ignore)
 		return;
 
+	// Boond: the server is self-hosted and may be down or unreachable. Signing out
+	// must still work then, so a failed request only skips the server-side logout;
+	// local state is always cleared.
 	try {
 		yield call(Api.get, 'auth/logout?no_redirect&'+(all===true?'all':''))
-		yield put({type: 'RESET'})
-		yield put({type: USER_NOT_AUTHORIZED})
 	} catch ({message}) {
 		console.log(message)
 	}
+
+	yield put({type: 'RESET'})
+	yield put({type: USER_NOT_AUTHORIZED})
 }
 
 function* backup({ ignore=false, onSuccess, onFail }) {

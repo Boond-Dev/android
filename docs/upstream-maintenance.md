@@ -27,9 +27,11 @@ should stay untouched.
 - `src/screens/settings/about/` — About screen (version, server, source code, license)
 - `src/screens/settings/profile/` — native account settings (full name, username, email, password, avatar)
 - `src/screens/settings/profile/tfa.js` — two-factor setup and disable (`/v1/user/tfa`)
-- `src/screens/settings/backups/` — native backup list/create/download and S3 push
+- `src/screens/settings/backups/` — native backup list/create/download and S3 push; `actions.js` is the action list (Android `Alert` caps at 3 buttons)
 - `src/screens/settings/backups/s3.js` — per-account S3 destination (save/test/remove)
 - `src/screens/settings/import/` — native import (file picker, parse, persist with progress)
+- `src/data/sagas/user.js` — log out always clears local state, even if the server is unreachable
+- `android/.../NetworkGuard.kt` — User-Agent `Boond/<version>`
 - `src/modules/native.js` and `android/.../nativebridge/NativeBridge.kt` — authenticated downloads
 - `src/screens/settings/index.js` — exports the new settings screens
 - `src/screens/collection/cover/index.js` — Boond icon-catalog picker (WebView, glyph fonts)

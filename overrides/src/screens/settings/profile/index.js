@@ -24,6 +24,7 @@ function SettingsProfile({ navigation }) {
 	const [email, setEmail] = useState(user.email || '')
 	const [password, setPassword] = useState('')
 	const [newPassword, setNewPassword] = useState('')
+	const [saving, setSaving] = useState(false)
 
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
@@ -51,6 +52,9 @@ function SettingsProfile({ navigation }) {
 			onError))
 
 	const onSave = ()=>{
+		if (saving)
+			return
+
 		const set = {}
 
 		if (fullName && fullName != user.fullName)
@@ -79,9 +83,10 @@ function SettingsProfile({ navigation }) {
 			return
 		}
 
+		setSaving(true)
 		dispatch(save(set,
-			()=>navigation.goBack(),
-			onError))
+			()=>{ setSaving(false); navigation.goBack() },
+			error=>{ setSaving(false); onError(error) }))
 	}
 
 	return (
@@ -170,6 +175,7 @@ function SettingsProfile({ navigation }) {
 				<Button
 					bold
 					background='color.accent'
+					disabled={saving}
 					title={t.s('save')}
 					onPress={onSave} />
 			</Buttons>

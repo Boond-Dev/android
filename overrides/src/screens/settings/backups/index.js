@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import t from 't'
 import { Alert, Linking } from 'react-native'
 import { API_ENDPOINT_URL } from 'data/constants/app'
@@ -9,6 +9,7 @@ import { ScrollForm, Form, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
+import ActionList from './actions'
 
 const pad = n=>String(n).padStart(2, '0')
 const formatDate = iso=>{
@@ -37,32 +38,41 @@ const request = async (path, options={})=>{
 // natively.
 function SettingsBackup({ navigation }) {
 	const [items, setItems] = useState(null)
+	const [loadError, setLoadError] = useState('')
 	const [destination, setDestination] = useState(null)
 	const [busy, setBusy] = useState(false)
+	const [sheet, setSheet] = useState(null)
+	const alive = useRef(true)
 
-	const load = async ()=>{
+	useEffect(()=>()=>{ alive.current = false }, [])
+
+	const load = useCallback(async ()=>{
 		try{
 			const json = await request('backups')
+			if (!alive.current) return
 			setItems(Array.isArray(json.items) ? json.items : [])
+			setLoadError('')
 		}catch(error){
-			setItems([])
+			if (!alive.current) return
+			//keep what is already on screen; a failed refresh is not "no backups"
+			setItems(prev=>prev ?? [])
+			setLoadError(error?.message || 'Failed to load')
 		}
-	}
-
-	useEffect(()=>{
-		let alive = true
-		fetch(`${API_ENDPOINT_URL}backups`, { credentials: 'include' })
-			.then(res=>res.json())
-			.then(json=>{ if (alive) setItems(Array.isArray(json.items) ? json.items : []) })
-			.catch(()=>{ if (alive) setItems([]) })
-
-		fetch(`${API_ENDPOINT_URL}user/backup_destination`, { credentials: 'include' })
-			.then(res=>res.json())
-			.then(json=>{ if (alive) setDestination(json.destination || null) })
-			.catch(()=>{})
-
-		return ()=>{ alive = false }
 	}, [])
+
+	const loadDestination = useCallback(async ()=>{
+		try{
+			const json = await request('user/backup_destination')
+			if (alive.current) setDestination(json.destination || null)
+		}catch(error){}
+	}, [])
+
+	//on open and every time we come back (e.g. from the S3 screen)
+	useEffect(()=>{
+		const refresh = ()=>{ load(); loadDestination() }
+		refresh()
+		return navigation.addListener('focus', refresh)
+	}, [navigation, load, loadDestination])
 
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
@@ -84,7 +94,7 @@ function SettingsBackup({ navigation }) {
 		}catch(error){
 			onError(error)
 		}finally{
-			setBusy(false)
+			if (alive.current) setBusy(false)
 		}
 	}
 
@@ -97,13 +107,13 @@ function SettingsBackup({ navigation }) {
 		}catch(error){
 			onError(error)
 		}finally{
-			setBusy(false)
+			if (alive.current) setBusy(false)
 		}
 	}
 
 	const onOpen = item=>{
 		const formats = Array.isArray(item.format) && item.format.length ? item.format : ['html']
-		const buttons = [
+		const actions = [
 			...formats.map(format=>({
 				text: `Download ${String(format).toUpperCase()}`,
 				onPress: ()=>startDownload(item, format)
@@ -112,34 +122,25 @@ function SettingsBackup({ navigation }) {
 		]
 
 		if (item.destination && item.destination != 'local')
-			buttons.push({ text: 'Delete remote copy', style: 'destructive', onPress: ()=>deleteFromS3(item) })
+			actions.push({ text: 'Delete remote copy', destructive: true, onPress: ()=>deleteFromS3(item) })
 
-		buttons.push({ text: t.s('cancel'), style: 'cancel' })
-
-		Alert.alert(formatDate(item.created), item.remoteError || '', buttons)
+		setSheet({ title: formatDate(item.created), message: item.remoteError || '', actions })
 	}
 
 	const onCreate = async ()=>{
 		setBusy(true)
 		try{
-			const res = await fetch(`${API_ENDPOINT_URL}backup`, {
-				method: 'GET',
-				headers: { Accept: 'application/json' },
-				credentials: 'include'
-			})
-			const json = await res.json().catch(()=>({}))
-			if (!res.ok)
-				throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
+			await request('backup', { headers: { Accept: 'application/json' } })
 
 			Alert.alert(
 				t.s('backups'),
 				t.s('backupQueued') || 'Backup queued. It will appear here when it is ready.'
 			)
-			setTimeout(load, 2000)
+			setTimeout(()=>{ if (alive.current) load() }, 2000)
 		}catch(error){
 			onError(error)
 		}finally{
-			setBusy(false)
+			if (alive.current) setBusy(false)
 		}
 	}
 
@@ -164,6 +165,9 @@ function SettingsBackup({ navigation }) {
 			</Form>
 
 			<FormSection><SectionText>History</SectionText></FormSection>
+			{loadError && items?.length ? (
+				<FormSection><SectionText>Couldn’t refresh: {loadError}</SectionText></FormSection>
+			) : null}
 
 			<Form>
 				{items === null ? (
@@ -183,9 +187,12 @@ function SettingsBackup({ navigation }) {
 							].filter(Boolean).join(' · ')}
 							onPress={()=>onOpen(item)} />
 					))
+				) : loadError ? (
+					<Goto last icon='error-warning' color='danger' label='Couldn’t load backups' subLabel={loadError} onPress={load} />
 				) : (
-					<Goto last icon='file-cloud' label='No backups yet' subLabel={t.s('create') || 'Create'} />
+					<Goto last icon='file-cloud' label='No backups yet' subLabel={t.s('create') || 'Create'} onPress={busy ? undefined : onCreate} />
 				)}
+
 			</Form>
 
 			<Buttons vertical>
@@ -200,6 +207,14 @@ function SettingsBackup({ navigation }) {
 					title='Refresh'
 					onPress={load} />
 			</Buttons>
+
+			<ActionList
+				visible={!!sheet}
+				title={sheet?.title}
+				message={sheet?.message}
+				actions={sheet?.actions}
+				cancelLabel={t.s('cancel')}
+				onClose={()=>setSheet(null)} />
 		</ScrollForm>
 	)
 }

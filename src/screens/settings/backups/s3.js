@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
 import { API_ENDPOINT_URL } from 'data/constants/app'
@@ -29,6 +29,7 @@ const request = async (path, options={})=>{
 // shared destination; both are surfaced here.
 export default function SettingsBackupsS3() {
 	const [destination, setDestination] = useState(null)
+	const [loadError, setLoadError] = useState('')
 	const [busy, setBusy] = useState(false)
 
 	const [endpoint, setEndpoint] = useState('')
@@ -54,25 +55,28 @@ export default function SettingsBackupsS3() {
 		setEnabled(destination.enabled !== false)
 	}
 
-	useEffect(()=>{
-		let alive = true
-		fetch(`${API_ENDPOINT_URL}user/backup_destination`, { credentials: 'include' })
-			.then(res=>res.json())
-			.then(json=>{ if (alive && json.destination) apply(json.destination) })
-			.catch(()=>{})
-		return ()=>{ alive = false }
+	const alive = useRef(true)
+	useEffect(()=>()=>{ alive.current = false }, [])
+
+	const load = useCallback(async ()=>{
+		setLoadError('')
+		try{
+			const json = await request('user/backup_destination')
+			if (!alive.current) return
+			if (json.destination)
+				apply(json.destination)
+			else
+				setLoadError('The server returned no destination')
+		}catch(error){
+			if (alive.current)
+				setLoadError(error?.message || 'Failed to load')
+		}
 	}, [])
+
+	useEffect(()=>{ load() }, [load])
 
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
-
-	const reload = async ()=>{
-		try{
-			const json = await request('user/backup_destination')
-			if (json.destination)
-				apply(json.destination)
-		}catch(error){}
-	}
 
 	const onSave = async ()=>{
 		setBusy(true)
@@ -96,7 +100,7 @@ export default function SettingsBackupsS3() {
 		}catch(error){
 			onError(error)
 		}finally{
-			setBusy(false)
+			if (alive.current) setBusy(false)
 		}
 	}
 
@@ -108,7 +112,7 @@ export default function SettingsBackupsS3() {
 		}catch(error){
 			onError(error)
 		}finally{
-			setBusy(false)
+			if (alive.current) setBusy(false)
 		}
 	}
 
@@ -119,12 +123,12 @@ export default function SettingsBackupsS3() {
 				setBusy(true)
 				try{
 					await request('user/backup_destination', { method: 'DELETE' })
-					await reload()
+					await load()
 					Alert.alert('', 'S3 destination removed')
 				}catch(error){
 					onError(error)
 				}finally{
-					setBusy(false)
+					if (alive.current) setBusy(false)
 				}
 			} }
 		])
@@ -133,7 +137,18 @@ export default function SettingsBackupsS3() {
 	if (!destination)
 		return (
 			<ScrollForm>
-				<FormSection><SectionText>Loading…</SectionText></FormSection>
+				{loadError ? (
+					<>
+						<Form>
+							<Goto last icon='error-warning' color='danger' label='Couldn’t load the S3 destination' subLabel={loadError} onPress={load} />
+						</Form>
+						<Buttons vertical>
+							<Button title='Try again' onPress={load} />
+						</Buttons>
+					</>
+				) : (
+					<FormSection><SectionText>Loading…</SectionText></FormSection>
+				)}
 			</ScrollForm>
 		)
 
