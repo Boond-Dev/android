@@ -11,6 +11,26 @@ self-hosted Boond server and uses the Boond name, colours, logo, and launcher ic
 - Package: `com.boond.app`
 - Privacy policy: [PRIVACY.md](PRIVACY.md)
 
+## Install from Google Play
+
+The app ships through a **closed testing** track that Google opens to anyone who
+joins the tester group:
+
+1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
+   (`boond-closed-testers@googlegroups.com`). It is open to everyone — no approval
+   step.
+2. Open <https://play.google.com/apps/testing/com.boond.app>, tap **Become a
+   tester**, then install Boond from the Play Store link that appears once the
+   invite is accepted.
+
+Play can take a few minutes to pick up a new group membership; if the testing page
+still says you are not a tester, reopen it a little later. Staying in the group
+keeps the app updating through Play.
+
+Prefer sideloading? Every tag publishes a signed APK and AAB in
+[Releases](https://github.com/Boond-Dev/android/releases). The GitHub APK is signed
+with the upload key, while Play re-signs with the app-signing key, so if you
+already installed from Play, uninstall it before installing the APK.
 ## First launch
 
 The app asks for a server URL before sign-in:

@@ -73,6 +73,23 @@ Recommended set, in listing order:
 7. Icon picker — the Boond catalog with the search field filled
 8. Settings — account + backups, showing the About row
 
+## Closed testing: instructions for testers
+
+Paste this wherever you announce the app — it is the whole onboarding:
+
+> **Boond is on Google Play through a closed test.**
+>
+> 1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
+>    (`boond-closed-testers@googlegroups.com`). It is open to everyone — there is
+>    no approval step.
+> 2. Open <https://play.google.com/apps/testing/com.boond.app>, tap **Become a
+>    tester**, then install Boond from the Play Store link that appears.
+>
+> Play can take a few minutes to notice a new group membership. Staying in the
+> group keeps the app updated automatically.
+
+Track URLs are stable, so this text does not change between releases. The same
+steps are in the repository [README](../../README.md#install-from-google-play).
 ## Notes
 
 - Package name is `com.boond.app`; switching it after the first upload is not

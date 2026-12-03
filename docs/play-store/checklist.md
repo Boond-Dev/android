@@ -55,6 +55,10 @@ Work top to bottom; each line is a thing that blocks the next one if skipped.
 - [ ] **Closed testing** — required before production for accounts created after
       Nov 2023: **12 testers, opted in for 14 continuous days**. Plan for it; it
       is the single biggest schedule surprise
+- [ ] Tester group live and open: <https://groups.google.com/g/boond-closed-testers>
+      (`boond-closed-testers@googlegroups.com`), track URL
+      <https://play.google.com/apps/testing/com.boond.app>. Testers join the group,
+      tap *Become a tester*, then install; keep both links in the README
 - [ ] Pre-launch report: fix any crash or accessibility warning it surfaces
 
 ## 4. Production
