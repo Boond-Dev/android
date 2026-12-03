@@ -1,5 +1,15 @@
 # Boond Android
 
+[![Downloads](https://img.shields.io/github/downloads/Boond-Dev/android/total?style=for-the-badge&cacheSeconds=3600)](https://github.com/Boond-Dev/android/releases) [![Latest Release Downloads](https://img.shields.io/github/downloads/Boond-Dev/android/latest/total?style=for-the-badge&cacheSeconds=3600)](https://github.com/Boond-Dev/android/releases/latest)
+
+[<img src="assets/obtainium-badge.png"
+    alt="Get it on Obtainium"
+    height="75">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Boond-Dev/android) [<img src="assets/google-play-badge.png"
+    alt="Get it on Google Play (closed test)"
+    height="75">](https://play.google.com/apps/testing/com.boond.app)
+
+Google Play is a closed test: [join the tester group](https://groups.google.com/g/boond-closed-testers) first, then use the Play button. Obtainium and the release APKs update straight from GitHub.
+
 New here? Start with [START_HERE.md](START_HERE.md).
 
 Boond Android is a Boond-branded client based on
