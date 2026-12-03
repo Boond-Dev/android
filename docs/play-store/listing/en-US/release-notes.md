@@ -13,6 +13,12 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.8.9
+
+- Create, edit and delete work again: the app now identifies itself to the server,
+  so bookmarks, collections, backups and account changes no longer fail with
+  "CSRF check failed".
+
 ## 0.8.8
 
 - Settings: the Server row now lines up with the rest of its card.

@@ -60,12 +60,6 @@ should stay untouched.
 - `.github/workflows/release.yml` — signed pre-release workflow
 - `README.md` — fork documentation
 
-## Request headers (CSRF)
-
-- `overrides/src/data/modules/headers.js` - adds `Sec-Fetch-Site: same-origin` and `X-Boond-Client: android` to every API request.
-- `overrides/src/data/modules/api.js` - merges those headers in `req()`.
-- `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
-
 ## Update from upstream
 
 ```sh
@@ -89,12 +83,6 @@ If upstream changed a file that Boond patches, re-apply the Boond change into
 `overrides/`, rebuild, and commit the refreshed overlay. Never edit only the working
 tree; the working tree must remain reproducible from upstream + `overrides/`.
 
-## Request headers (CSRF)
-
-- `overrides/src/data/modules/headers.js` - adds `Sec-Fetch-Site: same-origin` and `X-Boond-Client: android` to every API request.
-- `overrides/src/data/modules/api.js` - merges those headers in `req()`.
-- `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
-
 ## Server URL patch
 
 The app does not hard-code `api.raindrop.io`:
@@ -111,12 +99,6 @@ The app does not hard-code `api.raindrop.io`:
 If upstream introduces a new hard-coded host, add it to the same `configureServer`
 flow rather than replacing it in a component.
 
-## Request headers (CSRF)
-
-- `overrides/src/data/modules/headers.js` - adds `Sec-Fetch-Site: same-origin` and `X-Boond-Client: android` to every API request.
-- `overrides/src/data/modules/api.js` - merges those headers in `req()`.
-- `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
-
 ## Branding patch checklist
 
 When refreshing the overlay, verify:
@@ -129,12 +111,6 @@ When refreshing the overlay, verify:
 - [ ] no remaining `api.raindrop.io`, `app.raindrop.io`, or `rdl.ink` runtime hosts
 
 Use `git grep -i raindrop` after applying overlays to catch new upstream strings.
-
-## Request headers (CSRF)
-
-- `overrides/src/data/modules/headers.js` - adds `Sec-Fetch-Site: same-origin` and `X-Boond-Client: android` to every API request.
-- `overrides/src/data/modules/api.js` - merges those headers in `req()`.
-- `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
 
 ## Release
 
