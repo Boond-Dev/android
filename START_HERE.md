@@ -16,15 +16,17 @@ The server, web client, and browser extensions live in the sibling repository:
 
 ## Install from Google Play
 
-The app ships through a **closed testing** track that Google opens to anyone who
-joins the tester group:
+The app ships through a **closed testing** track. It is open to anyone, but Google
+needs both steps: join the group, then opt in on the testing page.
 
 1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
    (`boond-closed-testers@googlegroups.com`). It is open to everyone — no approval
    step.
-2. Open <https://play.google.com/apps/testing/com.boond.app>, tap **Become a
-   tester**, then install Boond from the Play Store link that appears once the
-   invite is accepted.
+2. Open <https://play.google.com/apps/testing/com.boond.app> and tap **Become a
+   tester**. Only then does the Play listing (and the Play button in the README)
+   serve the app to your account.
+3. Install Boond from the link shown after you become a tester, or from the Play
+   Store listing page.
 
 Play can take a few minutes to pick up a new group membership; if the testing page
 still says you are not a tester, reopen it a little later. Staying in the group

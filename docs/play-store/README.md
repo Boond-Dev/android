@@ -82,8 +82,10 @@ Paste this wherever you announce the app — it is the whole onboarding:
 > 1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
 >    (`boond-closed-testers@googlegroups.com`). It is open to everyone — there is
 >    no approval step.
-> 2. Open <https://play.google.com/apps/testing/com.boond.app>, tap **Become a
->    tester**, then install Boond from the Play Store link that appears.
+> 2. Open <https://play.google.com/apps/testing/com.boond.app> and tap **Become a
+>    tester**. The Play listing stays hidden, and the Play button does nothing,
+>    until you do this.
+> 3. Install Boond from the link shown after you become a tester.
 >
 > Play can take a few minutes to notice a new group membership. Staying in the
 > group keeps the app updated automatically.
