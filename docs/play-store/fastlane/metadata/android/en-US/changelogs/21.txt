@@ -1,0 +1,1 @@
+Create, edit and delete work again: the app now identifies itself to the server, so saving bookmarks, collections, backups and account changes no longer fails with CSRF check failed.
