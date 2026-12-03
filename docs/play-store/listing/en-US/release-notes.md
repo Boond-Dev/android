@@ -1,5 +1,8 @@
 # Release notes
 
+The **GitHub Release body** is the published copy - see `skills/release-notes/SKILL.md`.
+These notes are the long-form history and the source for Play's `What's new`.
+
 Play Console shows one "What's new" block per version code
 (`fastlane/.../changelogs/<versionCode>.txt`, ≤ 500 characters). Keep this file
 as the long-form, version-controlled history and copy the latest entry into the
