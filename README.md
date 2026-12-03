@@ -5,10 +5,10 @@
 [<img src="assets/obtainium-badge.png"
     alt="Get it on Obtainium"
     height="75">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Boond-Dev/android) [<img src="assets/google-play-badge.png"
-    alt="Get it on Google Play (closed test)"
-    height="75">](https://play.google.com/apps/testing/com.boond.app)
+    alt="Get it on Google Play"
+    height="75">](https://play.google.com/store/apps/details?id=com.boond.app)
 
-**Google Play is a closed test.** Joining the group is only the first step: [join the tester group](https://groups.google.com/g/boond-closed-testers), then open the [testing page](https://play.google.com/apps/testing/com.boond.app) and tap **Become a tester** - the Play listing and the Play button below only give you the app after that. Obtainium and the release APKs need none of this.
+**Google Play is a closed test.** [Join the tester group](https://groups.google.com/g/boond-closed-testers), then open the [testing page](https://play.google.com/apps/testing/com.boond.app) and tap **Become a tester**; after that the listing and the Play button below work. Obtainium and the release APKs need neither step.
 
 New here? Start with [START_HERE.md](START_HERE.md).
 
@@ -23,17 +23,15 @@ self-hosted Boond server and uses the Boond name, colours, logo, and launcher ic
 
 ## Install from Google Play
 
-The app ships through a **closed testing** track. It is open to anyone, but Google
-needs both steps: join the group, then opt in on the testing page.
+The app ships through a **closed testing** track that anyone can join.
 
 1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
    (`boond-closed-testers@googlegroups.com`). It is open to everyone — no approval
    step.
 2. Open <https://play.google.com/apps/testing/com.boond.app> and tap **Become a
-   tester**. Only then does the Play listing (and the Play button above) serve the
-   app to your account.
-3. Install Boond from the link shown after you become a tester, or from the Play
-   Store listing page.
+   tester**. The Play listing stays hidden until you do.
+3. Install Boond from the Play Store listing, or from the link shown after you
+   become a tester.
 
 Play can take a few minutes to pick up a new group membership; if the testing page
 still says you are not a tester, reopen it a little later. Staying in the group
@@ -43,6 +41,21 @@ Prefer sideloading? Every tag publishes a signed APK and AAB in
 [Releases](https://github.com/Boond-Dev/android/releases). The GitHub APK is signed
 with the upload key, while Play re-signs with the app-signing key, so if you
 already installed from Play, uninstall it before installing the APK.
+
+### Demo account
+
+To try the app without your own server, sign in to the Boond test server:
+
+```text
+Server URL   https://api.200144.xyz
+Username     demo
+Password     demodemo
+```
+
+It is pre-filled with seven collections and a few dozen bookmarks, including
+highlights and a note. Treat it as a public sandbox: anyone with these credentials
+can read and change it, and it may be reset without notice, so do not put anything
+private in it.
 
 ## First launch
 

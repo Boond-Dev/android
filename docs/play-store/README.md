@@ -85,7 +85,11 @@ Paste this wherever you announce the app — it is the whole onboarding:
 > 2. Open <https://play.google.com/apps/testing/com.boond.app> and tap **Become a
 >    tester**. The Play listing stays hidden, and the Play button does nothing,
 >    until you do this.
-> 3. Install Boond from the link shown after you become a tester.
+> 3. Install Boond from the Play Store listing, or from the link shown after you
+>    become a tester.
+>
+> **Demo account** — server `https://api.200144.xyz`, username `demo`, password
+> `demodemo`. Public sandbox, may be reset without notice.
 >
 > Play can take a few minutes to notice a new group membership. Staying in the
 > group keeps the app updated automatically.
