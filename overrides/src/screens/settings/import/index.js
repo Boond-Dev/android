@@ -10,11 +10,12 @@ import { ScrollForm, Form, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
+import { withNativeHeaders } from 'data/modules/headers'
 
 const request = async (path, options={})=>{
 	const res = await fetch(API_ENDPOINT_URL + path, {
 		credentials: 'include',
-		headers: { 'Accept': 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+		headers: withNativeHeaders({ 'Accept': 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) }),
 		...options
 	})
 	const json = await res.json().catch(()=>({}))
@@ -102,7 +103,8 @@ function SettingsImport({ navigation }) {
 			const res = await fetch(`${API_ENDPOINT_URL}import/file`, {
 				method: 'PUT',
 				body: form,
-				credentials: 'include'
+				credentials: 'include',
+				headers: withNativeHeaders()
 			})
 			const json = await res.json().catch(()=>({}))
 			if (!res.ok || json.result === false)

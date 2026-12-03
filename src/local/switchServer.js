@@ -4,6 +4,7 @@ import { userStatus } from 'data/selectors/user'
 import { USER_NOT_AUTHORIZED } from 'data/constants/user'
 import { API_ENDPOINT_URL, configureServer } from 'data/constants/app'
 import { getServerUrl, saveServerUrl, normalizeServerUrl } from 'local/server'
+import { withNativeHeaders } from 'data/modules/headers'
 
 // Boond: switching servers is an account switch, not just a URL change. Everything
 // cached locally (collections, bookmarks, tags, user) belongs to the old server, and
@@ -17,7 +18,7 @@ async function logoutOldServer() {
 	const abort = new AbortController()
 	const timer = setTimeout(()=>abort.abort(), 4000)
 	try {
-		await fetch(API_ENDPOINT_URL + 'auth/logout?no_redirect&', { signal: abort.signal })
+		await fetch(API_ENDPOINT_URL + 'auth/logout?no_redirect&', { headers: withNativeHeaders(), signal: abort.signal })
 	} catch (e) {
 		//unreachable or already signed out: nothing more to do
 	} finally {

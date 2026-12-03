@@ -10,6 +10,7 @@ import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
 import ActionList from './actions'
+import { withNativeHeaders } from 'data/modules/headers'
 
 const pad = n=>String(n).padStart(2, '0')
 const formatDate = iso=>{
@@ -26,7 +27,11 @@ const mimeFor = format=>({
 }[format] || 'application/octet-stream')
 
 const request = async (path, options={})=>{
-	const res = await fetch(API_ENDPOINT_URL + path, { credentials: 'include', ...options })
+	const res = await fetch(API_ENDPOINT_URL + path, {
+		credentials: 'include',
+		...options,
+		headers: withNativeHeaders(options.headers)
+	})
 	const json = await res.json().catch(()=>({}))
 	if (!res.ok || json.result === false)
 		throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
@@ -67,11 +72,14 @@ function SettingsBackup({ navigation }) {
 		}catch(error){}
 	}, [])
 
-	//on open and every time we come back (e.g. from the S3 screen)
+	//on open and every time we come back (e.g. from the S3 screen). The first
+	//refresh is deferred out of the effect body: both loaders set state, and
+	//doing that during the commit phase would render twice.
 	useEffect(()=>{
 		const refresh = ()=>{ load(); loadDestination() }
-		refresh()
-		return navigation.addListener('focus', refresh)
+		const timer = setTimeout(refresh, 0)
+		const unsubscribe = navigation.addListener('focus', refresh)
+		return ()=>{ clearTimeout(timer); unsubscribe() }
 	}, [navigation, load, loadDestination])
 
 	const onError = error=>

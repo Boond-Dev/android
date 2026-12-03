@@ -1,4 +1,5 @@
 import { createMMKV } from 'react-native-mmkv'
+import { withNativeHeaders } from 'data/modules/headers'
 
 const storage = createMMKV({ id: 'boond' })
 const KEY = 'server_url'
@@ -70,7 +71,7 @@ export async function checkServer(raw, timeout = 8000) {
 
 	try {
 		const res = await fetch(url + '/v1/user', {
-			headers: { Accept: 'application/json' },
+			headers: withNativeHeaders({ Accept: 'application/json' }),
 			signal: abort.signal
 		})
 		const type = (res.headers.get('Content-Type') || '').toLowerCase()

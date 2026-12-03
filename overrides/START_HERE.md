@@ -41,6 +41,12 @@ To try the app without a server of your own, sign in to the Boond test server. T
 server URL, username and password, and the caveat that it is a shared sandbox, are
 in [README § Demo account](README.md#demo-account).
 
+## Release notes
+
+Every tag needs a notes entry; the procedure and the rules live in
+[`skills/release-notes/SKILL.md`](skills/release-notes/SKILL.md). Follow it before
+pushing the tag.
+
 ## Repository layout
 
 | Path | What it is |

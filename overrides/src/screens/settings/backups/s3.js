@@ -8,14 +8,15 @@ import Toggle from 'co/form/toggle'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
+import { withNativeHeaders } from 'data/modules/headers'
 
 const request = async (path, options={})=>{
 	const res = await fetch(API_ENDPOINT_URL + path, {
 		credentials: 'include',
-		headers: {
+		headers: withNativeHeaders({
 			'Accept': 'application/json',
 			...(options.body ? { 'Content-Type': 'application/json' } : {})
-		},
+		}),
 		...options
 	})
 	const json = await res.json().catch(()=>({}))
@@ -73,7 +74,12 @@ export default function SettingsBackupsS3() {
 		}
 	}, [])
 
-	useEffect(()=>{ load() }, [load])
+	//deferred out of the effect body: load() sets state, doing that during the
+	//commit phase would render twice
+	useEffect(()=>{
+		const timer = setTimeout(load, 0)
+		return ()=>clearTimeout(timer)
+	}, [load])
 
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')

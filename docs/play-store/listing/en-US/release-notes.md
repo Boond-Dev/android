@@ -1,25 +1,85 @@
 # Release notes
 
-Play Console takes plain text per version code (`changelogs/<versionCode>.txt`).
-Keep each entry under 500 characters; users see it on the "What's new" card.
+Play Console shows one "What's new" block per version code
+(`fastlane/.../changelogs/<versionCode>.txt`, ≤ 500 characters). Keep this file
+as the long-form, version-controlled history and copy the latest entry into the
+changelog file for the release you are shipping.
+
+Version codes come from the workflow: `code = github.run_number`, so the file is
+named after the Actions run that built the AAB, not after the tag.
+
+---
+
+## 0.8.8
+
+- Settings: the Server row now lines up with the rest of its card.
+
+## 0.8.7
+
+- Fixed a startup crash triggered by malformed cookies left behind by the system
+  WebView.
+- Backups: tap an entry to download a copy, push it to your S3 bucket, or delete
+  the remote copy.
+- S3 destination: clearer validation and error messages.
+- Import and account screens: reliability fixes.
+
+## 0.8.6
+
+- New server setup: the address is checked, failures are explained, and the URL is
+  remembered for next time.
+- Change the server from Settings — the app signs out of the old one, clears its
+  local data and starts fresh.
+- New Boond logo on the welcome screen.
 
 ## 0.8.5
 
-- New launcher icon on a white plate
-- Removed the AI (Stella) button, the Go Pro card and the Raindrop web links
-- Collections, backups, imports and account settings now talk to your server
-  directly, with native screens
-- Collection icons: search the full catalogue, nineteen icon packs
-- Fixed thumbnails and favicons for items without a cover
+- Launcher icon on a white background; the drop keeps its colours.
 
-## Template for the next release
+## 0.8.4
 
-```
-- <one user-visible change>
-- <one user-visible change>
-- Fixes and performance improvements
-```
+- Removed the "Go Pro" card — billing is disabled on self-hosted servers.
 
-Rules of thumb: describe what the user can see, not the commit log; do not
-mention "beta"; keep it under 500 characters; translate only if you have
-translations, otherwise English in every locale is fine.
+## 0.8.3
+
+- Removed the AI (Stella) buttons from the home header, the collection header and
+  the in-app browser toolbar.
+
+## 0.8.2
+
+- Collection icons: nine more libraries (Bootstrap, Boxicons, css.gg, Font
+  Awesome, Feather, Heroicons, Ionicons, Material, Remix) alongside the existing
+  font packs.
+- Icon picker restyled to match the desktop app: five columns, larger icons, no
+  boxes.
+
+## 0.8.1
+
+- Fixed collection icon search and saving against a self-hosted server.
+
+## 0.8.0
+
+- Backups: set a personal S3 destination (save, test, remove) and push a backup
+  to it.
+- Two-factor authentication: enable with a QR code, save the one-time recovery
+  code, disable with a code.
+
+## 0.7.0
+
+- Native account settings: full name, username, email, password, avatar and email
+  confirmation.
+- Native backups: create, list and download.
+- Native import: pick a file, parse it, and import with progress.
+
+---
+
+## Writing the next entry
+
+1. Take the commits since the previous tag:
+   `git log --oneline $(git describe --tags --abbrev=0 <tag>^)..<tag>`
+2. Translate them into **what the user sees**, not what changed in the code.
+   "Removed the AI buttons" yes, "refactored the header component" no.
+3. Newest first, one line per change, no version numbers inside the text.
+4. Copy the entry to `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
+   and keep it under 500 characters.
+5. Avoid: "beta", internal names, upstream branding (Raindrop), or promises the
+   build does not keep.

@@ -7,6 +7,7 @@ import {
 	API_TIMEOUT
 } from '../constants/app'
 import ApiError from './error'
+import { withNativeHeaders } from './headers'
 
 function* get(url, overrideOptions={}) {
 	const res = yield req(url, overrideOptions, API_RETRIES)
@@ -114,8 +115,16 @@ function* req(url, options={}, retries=0) {
 		const abort = new AbortController()
 
 		try{
+			//the server needs `Sec-Fetch-Site` on cookie-authenticated writes, see headers.js
+			const requestOptions = {
+				...defaultOptions,
+				...options,
+				headers: withNativeHeaders(options.headers),
+				signal: abort.signal
+			}
+
 			const winner = yield race({
-				req: call(fetchWrap, finalURL, {...defaultOptions, ...options, signal: abort.signal}),
+				req: call(fetchWrap, finalURL, requestOptions),
 				...( options.timeout !== 0 ? { t: delay(API_TIMEOUT) } : {}) //timeout could be turned off if options.timeout=0
 			})
 
