@@ -31,6 +31,7 @@ Prefer sideloading? Every tag publishes a signed APK and AAB in
 [Releases](https://github.com/Boond-Dev/android/releases). The GitHub APK is signed
 with the upload key, while Play re-signs with the app-signing key, so if you
 already installed from Play, uninstall it before installing the APK.
+
 ## First launch
 
 The app asks for a server URL before sign-in:
