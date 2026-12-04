@@ -7,8 +7,7 @@ import { userStatus } from '../selectors/user'
 //Requests
 export default function* () {
 	yield takeEvery(action => action.error, checkAuth)
-	yield takeEvery([USER_LOAD_SUCCESS, USER_UPDATE_SUCCESS], thirdPartyUserUpdate)
-}
+	}
 
 //Auth / error check
 function* checkAuth(action={}) {
@@ -33,13 +32,4 @@ function* checkAuth(action={}) {
 
 	yield put({type: 'RESET'})
 	yield put({type: USER_NOT_AUTHORIZED})
-}
-
-//Send additional info to 3rd-party scripts
-function thirdPartyUserUpdate({ user: { _id, email } }) {
-	if (RAINDROP_ENVIRONMENT != 'browser' || process.env.SENTRY_RELEASE) {
-		require('@sentry/minimal').configureScope(scope => {
-			scope.setUser({ id: _id, email })
-		})
-	}
 }

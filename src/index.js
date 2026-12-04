@@ -8,6 +8,12 @@ import { enableFreeze } from 'react-native-screens'
 //polyfills
 import 'react-native-url-polyfill/auto'
 
+//Boond: the share sheet starts this process with only ExtensionActivity, so the API
+//base has to be configured before either component registers. Otherwise a cold share
+//send runs with API_ENDPOINT_URL == "" and every request fails.
+import { getServerUrl } from 'local/server'
+import { configureServer } from 'data/constants/app'
+
 //redux
 import { Provider } from 'react-redux'
 import { PersistGate } from 'redux-persist/es/integration/react'
@@ -22,6 +28,11 @@ enableFreeze()
 
 //disable RTL
 I18nManager.allowRTL(false)
+
+//configure the stored server before any component (app or extension) can run
+const storedServer = getServerUrl()
+if (storedServer)
+    configureServer(storedServer)
 
 //common bootstrap logic
 const flexOne = {flex:1}

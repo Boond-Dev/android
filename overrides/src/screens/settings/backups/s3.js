@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
 import { API_ENDPOINT_URL } from 'data/constants/app'
@@ -84,7 +84,7 @@ export default function SettingsBackupsS3() {
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
 
-	const onSave = async ()=>{
+	const onSave = async ({ quiet = false } = {})=>{
 		setBusy(true)
 		try{
 			const body = {
@@ -102,15 +102,37 @@ export default function SettingsBackupsS3() {
 
 			const json = await request('user/backup_destination', { method: 'PUT', body: JSON.stringify(body) })
 			apply(json.destination)
-			Alert.alert('', 'S3 destination saved')
+			if (!quiet)
+				Alert.alert('', 'S3 destination saved')
+			return true
 		}catch(error){
 			onError(error)
+			return false
 		}finally{
 			if (alive.current) setBusy(false)
 		}
 	}
 
+	//the form and the saved destination, so "Test" can save first instead of testing
+	//whatever the server still has stored
+	const dirty = useMemo(()=>{
+		if (!destination) return false
+		return endpoint.trim() != (destination.endpoint || '') ||
+			(region.trim() || 'us-east-1') != (destination.region || 'us-east-1') ||
+			bucket.trim() != (destination.bucket || '') ||
+			prefix.trim() != (destination.prefix || '') ||
+			accessKey.trim() != (destination.accessKey || '') ||
+			!!secretKey ||
+			pathStyle != !!destination.pathStyle ||
+			(sse || '') != (destination.sse || '') ||
+			enabled != (destination.enabled !== false)
+	}, [destination, endpoint, region, bucket, prefix, accessKey, secretKey, pathStyle, sse, enabled])
+
 	const onTest = async ()=>{
+		//unsaved edits would otherwise be tested against the previous configuration
+		if (dirty && !await onSave({ quiet: true }))
+			return
+
 		setBusy(true)
 		try{
 			await request('user/backup_destination/test', { method: 'POST' })
@@ -230,7 +252,10 @@ export default function SettingsBackupsS3() {
 
 			<Buttons vertical>
 				<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
-				<Button disabled={busy || !destination.configured} title='Test connection' onPress={onTest} />
+				<Button
+					disabled={busy || (!destination.configured && !dirty)}
+					title={dirty ? 'Save and test' : 'Test connection'}
+					onPress={onTest} />
 				{destination.configured && (
 					<Button disabled={busy} title='Remove destination' onPress={onRemove} />
 				)}

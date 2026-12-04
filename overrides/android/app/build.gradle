@@ -73,6 +73,19 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+/**
+ * Boond: versionName -> versionCode without the CI run counter.
+ * base + major*10000 + minor*100 + patch  ->  0.9.1 => 8700901.
+ */
+def boondVersionCode(version) {
+    def base = 8700000
+    def parts = (version ?: '0.0.0').tokenize('.')
+    def major = parts.size() > 0 ? parts[0].toInteger() : 0
+    def minor = parts.size() > 1 ? parts[1].toInteger() : 0
+    def patch = parts.size() > 2 ? parts[2].toInteger() : 0
+    return base + major * 10000 + minor * 100 + patch
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -84,7 +97,10 @@ android {
         applicationId "com.boond.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode project.env.get("APP_VERSION_CODE").toInteger()+8694217 //need to fix weird google play old releases with giant version code
+        // Derived from the tag, so version codes are deterministic and never collide
+        // when CI run numbers reset. The base keeps them above the codes Play already
+        // accepted (0.8.9 was 8694238); never lower it.
+        versionCode boondVersionCode(project.env.get("APP_VERSION"))
         versionName project.env.get("APP_VERSION")
         vectorDrawables.useSupportLibrary = true //react-native-image-crop-picker
         missingDimensionStrategy "store", "play" //react-native-iap
@@ -122,7 +138,6 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    implementation 'com.google.firebase:firebase-messaging:24.0.1'
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
@@ -139,5 +154,3 @@ dependencies {
         }
     }
 }
-
-apply plugin: 'com.google.gms.google-services'

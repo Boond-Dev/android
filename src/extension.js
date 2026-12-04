@@ -1,7 +1,9 @@
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ThemeProvider } from 'styled-components/native'
 import NavigationContainer from 'co/navigation/container'
 import Stack from 'co/navigation/stack'
 import { close } from 'modules/extension'
+import { getServerUrl } from 'local/server'
 
 import * as Extension from 'screens/extension'
 import * as Bookmark from 'screens/bookmark'
@@ -10,11 +12,33 @@ import Create from 'screens/create'
 import * as Group from 'screens/group'
 import * as Tag from 'screens/tag'
 
+const styles = StyleSheet.create({
+    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#ffffff' },
+    emptyTitle: { fontSize: 19, fontWeight: '700', color: '#111' },
+    emptyBody: { fontSize: 15, lineHeight: 21, textAlign: 'center', color: '#555', marginTop: 10 },
+    emptyButton: { marginTop: 22, paddingHorizontal: 26, paddingVertical: 12, borderRadius: 999, backgroundColor: '#111' },
+    emptyButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 }
+})
+
 export default function ExtensionRegistry() {
     const onUnhandledAction = action=>{
         if (action.type == 'GO_BACK')
             close()
     }
+
+    //the share sheet can open this activity on a device that never finished setup
+    if (!getServerUrl())
+        return (
+            <View style={styles.empty}>
+                <Text style={styles.emptyTitle}>No server configured</Text>
+                <Text style={styles.emptyBody}>
+                    Open Boond and connect it to your server first, then share links here.
+                </Text>
+                <TouchableOpacity onPress={close} style={styles.emptyButton}>
+                    <Text style={styles.emptyButtonText}>Close</Text>
+                </TouchableOpacity>
+            </View>
+        )
 
     return (
         <ThemeProvider theme={{ isExtension: true }}>

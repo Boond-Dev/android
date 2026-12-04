@@ -46,21 +46,14 @@ Nothing. There is no backend operated by the Boond project for the app, so there
 is nothing for us to collect.
 
 The default build also contains no third-party analytics, advertising,
-attribution or crash-reporting SDKs. The only network destinations the app can
+attribution or crash-reporting SDKs, and no push-notification service: the app
+never talks to Firebase or Google. The only network destinations the app can
 reach are:
 
 1. the server address you configure;
 2. websites you bookmark or open in the in-app browser or reader.
 
 Page thumbnails and favicons are fetched by **your server**, not by your device.
-
-### Firebase Cloud Messaging
-
-Builds produced by this repository's release workflow use a placeholder Firebase
-configuration, so no push token is exchanged with Google. If an operator supplies
-their own Firebase project, the build registers a device token with Google solely
-to deliver notifications they choose to send; that token identifies the
-installation, not you.
 
 ## Permissions
 

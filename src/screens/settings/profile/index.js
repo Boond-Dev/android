@@ -171,6 +171,16 @@ function SettingsProfile({ navigation }) {
 					subLabel={user?.tfa?.enabled ? 'Enabled' : 'Disabled'}
 					onPress={()=>navigation.navigate('settings/profile/tfa')} />
 			</Form>
+			<Form>
+				<Goto
+					last
+					icon='delete-bin'
+					color='danger'
+					label={t.s('deleteAccount') || 'Delete account'}
+					subLabel='Removes the account and all its bookmarks from the server'
+					onPress={()=>navigation.navigate('settings/profile/delete')} />
+			</Form>
+
 			<Buttons vertical>
 				<Button
 					bold

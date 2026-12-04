@@ -1,5 +1,4 @@
 import { all, spawn, delay, call } from 'redux-saga/effects'
-import ApiError from '../modules/error'
 
 import common from './common'
 import user from './user'
@@ -13,7 +12,7 @@ import config from './config'
 import oauth from './oauth'
 import _import from './import'
 
-//saga will be restart on case of failure, error intself will be send to sentry
+//saga is restarted on failure; API errors already reach the UI
 function* failSafe(saga) {
 	return yield spawn(function* () {
 		while (true) {
@@ -24,12 +23,6 @@ function* failSafe(saga) {
 				if (process.env.NODE_ENV!='production')
 					console.error('saga fail', e)
 			
-				if (typeof e != 'object' ||
-					e instanceof ApiError == false)
-					if (RAINDROP_ENVIRONMENT != 'browser' || process.env.SENTRY_RELEASE) {
-						require('@sentry/minimal').captureException(e)
-					}
-
 				yield delay(1000)
 			}
 		}

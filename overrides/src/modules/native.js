@@ -4,5 +4,6 @@ export const {
 	isTablet,
 	appVersion,
 	openFileUrl,
-	downloadFile
+	downloadFile,
+	copyText
 } = NativeModules.NativeBridge

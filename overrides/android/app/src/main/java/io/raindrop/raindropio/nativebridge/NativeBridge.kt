@@ -47,6 +47,16 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
         return constants
     }
 
+    /** Copies text to the clipboard (recovery codes, diagnostics, invite links). */
+    @ReactMethod
+    fun copyText(text: String) {
+        try {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Boond", text))
+        } catch (e: Exception) {
+        }
+    }
+
     @ReactMethod
     fun openFileUrl(url: String, mimeType: String?) {
         val cR: ContentResolver = context.contentResolver

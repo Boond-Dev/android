@@ -13,12 +13,6 @@ function AuthWelcome({ navigation }) {
 	const onRegister = ()=>
 		navigation.navigate('register')
 
-	const onApple = ()=>
-		navigation.navigate('native', { provider: 'apple' })
-
-	const onGoogle = ()=>
-		navigation.navigate('native', { provider: 'google' })
-
 	return (
 		<WelcomeView>
 			<IntroView>
@@ -40,18 +34,6 @@ function AuthWelcome({ navigation }) {
 					onPress={onRegister} />
 			</Form>
 
-			<Form>
-				<Goto
-					icon='apple' variant='fill' color='text.regular'
-					label={`${t.s('signInSocial')} Apple`}
-					onPress={onApple} />
-
-				<Goto
-					last
-					icon='google' variant='fill' color='google'
-					label={`${t.s('signInSocial')} Google`}
-					onPress={onGoogle} />
-			</Form>
 
 			{/* Boond: show which server this is signing in to, and let it be changed */}
 			<Form>

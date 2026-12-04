@@ -1,0 +1,1 @@
+Create and delete work reliably again, Apple/Google sign-in removed, in-app account deletion, a copyable 2FA recovery code, S3 test saves first, and sign-in errors are inline.

@@ -1,4 +1,4 @@
-name: Build and Publish Android Pre-release
+name: Build and Publish Android Release
 
 on:
   push:
@@ -129,18 +129,6 @@ jobs:
             echo "MYAPP_UPLOAD_KEY_PASSWORD=${KEY_PASSWORD}"
           } >> android/gradle.properties
 
-      - name: Configure Firebase services
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          if [[ -n "${GOOGLE_SERVICES_JSON_BASE64// /}" ]]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
-          else
-            cat > android/app/google-services.json <<'JSON'
-          {"project_info":{"project_number":"000000000000","project_id":"boond-placeholder","storage_bucket":"boond-placeholder.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"com.boond.app"}},"oauth_client":[],"api_key":[{"current_key":"AIzaSyPlaceholderPlaceholderPlaceholder0"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}
-          JSON
-          fi
-
       # Without a cache every run is a cold build: Gradle itself, all Maven
       # dependencies and every task - including the React Native Gradle plugin's
       # Kotlin compile - are redone from scratch. Restoring the Gradle home also
@@ -173,12 +161,15 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "artifacts/boond-android-${VERSION}.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "artifacts/boond-android-${VERSION}.aab"
 
-      - name: Publish pre-release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Boond Android ${{ steps.version.outputs.tag }}
-          prerelease: true
+          # A full release, not a pre-release: Obtainium ignores pre-releases by
+          # default and GitHub's "latest release" badge/link resolves only to a
+          # real release.
+          prerelease: false
           generate_release_notes: true
           files: |
             artifacts/boond-android-${{ steps.version.outputs.version }}.apk

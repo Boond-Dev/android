@@ -57,7 +57,7 @@ should stay untouched.
 - launcher/auth logo assets
 - `android/app/build.gradle` and `strings.xml` — app id, signing, Boond name
 - `.env.example` — version defaults
-- `.github/workflows/release.yml` — signed pre-release workflow
+- `.github/workflows/release.yml` — signed release workflow
 - `README.md` — fork documentation
 
 ## Update from upstream
@@ -78,6 +78,7 @@ On Windows:
 git clone --depth 1 https://github.com/raindropio/android.git C:\tmp\raindrop-android
 Set-Location C:\tmp\raindrop-android
 C:\repos\boond-android\scripts\apply-overrides.ps1
+```
 
 If upstream changed a file that Boond patches, re-apply the Boond change into
 `overrides/`, rebuild, and commit the refreshed overlay. Never edit only the working
@@ -123,5 +124,5 @@ See [README](../README.md#release-workflow). Required secrets:
 - optional `GOOGLE_SERVICES_JSON_BASE64`
 
 The tag without `v` becomes `versionName`; the workflow run number becomes
-`versionCode`. Every release is a GitHub **pre-release** containing the signed APK
-and AAB.
+`versionCode`. Every release is a GitHub **release** containing the signed APK and
+AAB (versionCode is derived from the tag: `8700000 + major*10000 + minor*100 + patch`).

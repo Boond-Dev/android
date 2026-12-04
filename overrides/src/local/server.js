@@ -14,6 +14,17 @@ export function subscribeServer(fn) {
 	return ()=>listeners.delete(fn)
 }
 
+// Release builds are HTTPS-only except on a local network, where a self-hosted
+// server has no certificate to offer. This mirrors network_security_config.xml:
+// the OS would block the request anyway, so refuse it here with a readable reason.
+function isLocalHostname(hostname) {
+	return hostname == 'localhost' ||
+		hostname == '127.0.0.1' ||
+		hostname == '::1' ||
+		hostname == '10.0.2.2' ||
+		hostname.endsWith('.local')
+}
+
 export function normalizeServerUrl(raw) {
 	let value = String(raw || '').trim()
 	if (!value)
@@ -33,6 +44,8 @@ export function normalizeServerUrl(raw) {
 		throw new Error('Server address must start with http:// or https://')
 	if (!u.hostname || !/^[^\s]+$/.test(u.hostname))
 		throw new Error('That doesn’t look like a valid address')
+	if (u.protocol == 'http:' && !__DEV__ && !isLocalHostname(u.hostname))
+		throw new Error('Use https:// for this server. Plain http is only allowed on localhost, 10.0.2.2 or a .local name.')
 	let path = u.pathname.replace(/\/+$/, '')
 	path = path.replace(/\/v1$/i, '')
 	return u.origin + path

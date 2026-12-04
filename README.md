@@ -89,13 +89,10 @@ cd android
 ./gradlew bundleRelease
 ```
 
-Get a Firebase `google-services.json` if FCM is needed. The release workflow creates
-a build-only placeholder when the secret is absent.
-
 ## Release workflow
 
-[`/.github/workflows/release.yml`](.github/workflows/release.yml) builds signed
-pre-releases on tag push or manual dispatch.
+[`/.github/workflows/release.yml`](.github/workflows/release.yml) builds a signed APK,
+an AAB and a GitHub release on tag push or manual dispatch.
 
 Required repository secrets:
 
@@ -105,7 +102,6 @@ Required repository secrets:
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Key alias |
 | `ANDROID_KEY_PASSWORD` | Key password |
-| `GOOGLE_SERVICES_JSON_BASE64` | Optional base64 `google-services.json` |
 
 Example:
 
@@ -120,10 +116,10 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Or dispatch **Build and Publish Android Pre-release** with `tag=v0.1.0`.
+Or dispatch **Build and Publish Android Release** with `tag=v0.1.0`.
 
 The tag (without `v`) becomes `APP_VERSION`/`versionName`; the workflow run number
-becomes `APP_VERSION_CODE`. Every release is marked **pre-release** and attaches:
+becomes `APP_VERSION_CODE`. Every release attaches:
 
 - `boond-android-<version>.apk`
 - `boond-android-<version>.aab`

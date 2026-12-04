@@ -6,13 +6,10 @@ import Stack from 'co/navigation/stack'
 import { useSelector, useDispatch } from 'react-redux'
 import { userStatus } from 'data/selectors/user'
 import { refresh } from 'data/actions/user'
-import { configureServer } from 'data/constants/app'
 import { getServerUrl, subscribeServer } from 'local/server'
 import { useSwitchServer } from 'local/switchServer'
 import ServerSetup from 'screens/server'
 import ServerChange from 'screens/server/change'
-
-import PushNotifications from './push-notifications'
 import * as Auth from 'screens/auth'
 import * as Space from 'screens/space'
 import * as Browser from 'screens/browser'
@@ -106,6 +103,8 @@ function Routes({ logged }) {
                     <Stack.Screen name='settings/import' component={Settings.Import} options={Settings.Import.options} />
                     <Stack.Screen name='settings/backups/s3' component={Settings.BackupsS3} options={Settings.BackupsS3.options} />
                     <Stack.Screen name='settings/profile/tfa' component={Settings.ProfileTfa} options={Settings.ProfileTfa.options} />
+                    <Stack.Screen name='settings/profile/tfa-recovery' component={Settings.ProfileTfaRecovery} options={Settings.ProfileTfaRecovery.options} />
+                    <Stack.Screen name='settings/profile/delete' component={Settings.ProfileDelete} options={Settings.ProfileDelete.options} />
                     <Stack.Screen name='settings/about' component={Settings.About} options={Settings.About.options} />
 
 
@@ -115,7 +114,6 @@ function Routes({ logged }) {
                     <Stack.Screen name='home' component={Auth.Home} options={Auth.Home.options} />
                     <Stack.Screen name='login' component={Auth.Login} options={Auth.Login.options} />
                     <Stack.Screen name='register' component={Auth.Register} options={Auth.Register.options} />
-                    <Stack.Screen name='native' component={Auth.Native} options={Auth.Native.options} />
                     <Stack.Screen name='tfa' component={Auth.TFA} options={Auth.TFA.options} />
                     <Stack.Screen name='server' component={ServerChange} options={ServerChange.options} />
                 </Stack.Group>
@@ -123,10 +121,6 @@ function Routes({ logged }) {
         </Stack.Navigator>
     )
 }
-
-const initialServer = getServerUrl()
-if (initialServer)
-    configureServer(initialServer)
 
 export default function App() {
     const dispatch = useDispatch()
@@ -144,12 +138,10 @@ export default function App() {
         return (<ServerSetup mode='onboarding' onSubmit={switchServer} />)
 
     return (
-        <PushNotifications>
-            {/* keyed by server: a different server starts from a clean navigation state */}
-            <NavigationContainer key={server} linking={linking}>
-                <Routes
-                    logged={logged} />
-            </NavigationContainer>
-        </PushNotifications>
+        /* keyed by server: a different server starts from a clean navigation state */
+        <NavigationContainer key={server} linking={linking}>
+            <Routes
+                logged={logged} />
+        </NavigationContainer>
     )
 }

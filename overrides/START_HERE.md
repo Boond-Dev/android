@@ -57,7 +57,7 @@ pushing the tag.
 | [`scripts/apply-overrides.sh`](scripts/apply-overrides.sh) | Apply overlay on macOS/Linux |
 | [`scripts/apply-overrides.ps1`](scripts/apply-overrides.ps1) | Apply overlay on Windows |
 | [`docs/upstream-maintenance.md`](docs/upstream-maintenance.md) | Detailed upstream update/branding checklist |
-| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Signed pre-release workflow |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Signed release workflow |
 | [`README.md`](README.md) | Build, install, signing, and release instructions |
 
 ## What Boond changes
@@ -67,7 +67,7 @@ pushing the tag.
 - Dynamic API/public-page/favicon/render endpoints; no hard-coded `api.raindrop.io`.
 - Boond name/package/icons/welcome logo and UI strings.
 - Public collection share links use `${server}/p/...`.
-- Signed APK/AAB pre-releases derived from tags.
+- Signed APK/AAB releases derived from tags.
 
 There is no desktop client in scope. Android is the mobile roadmap item.
 
@@ -134,7 +134,7 @@ visible product names and runtime hosts are not.
 
 ## Release workflow
 
-Tag push or manual dispatch of **Build and Publish Android Pre-release**.
+Tag push or manual dispatch of **Build and Publish Android Release**.
 
 ```sh
 git tag v0.1.0
@@ -143,7 +143,7 @@ git push origin v0.1.0
 
 - Tag without `v` becomes `versionName`.
 - Workflow run number becomes `versionCode`.
-- Release is always marked **pre-release**.
+
 - APK and AAB are attached.
 
 Required secrets:

@@ -67,7 +67,7 @@ just link a compare diff. Do this before (or immediately after) pushing the tag.
    - Prepend a `## <version>` section to
      `docs/play-store/listing/en-US/release-notes.md`.
    - Copy the same text, trimmed to 500 characters, into
-     `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The version
+     `docs/play-store/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The version
      code is the GitHub Actions run number from the AAB build
      (`code = github.run_number`), not the tag.
 

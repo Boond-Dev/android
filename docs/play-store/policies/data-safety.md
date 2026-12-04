@@ -34,20 +34,19 @@ Notes for the reviewer, if the form asks for one:
 - No location, contacts, calendar, SMS or call-log access.
 - No data sold or shared with third parties.
 
-## If you ship with Firebase Cloud Messaging
+## Push notifications
 
-The upstream project has optional FCM push. If your build includes a real
-`google-services.json`, add:
+The app ships without Firebase Cloud Messaging: no push SDK, no Google services
+file, no notification permission request at launch. There is nothing to declare
+under "Device or other IDs" and no data is shared with third parties.
+
+If a future build adds push notifications, declare that before shipping:
 
 | Category | Type | Collected | Shared | Purpose |
 | --- | --- | --- | --- | --- |
 | Device or other IDs | Device or other IDs | Yes | Yes (Google) | App functionality (push delivery) |
 
-If you do not need push, the cleaner option is to ship without Firebase: remove
-`FCM.init` from `MainActivity` and the placeholder `google-services.json` step in
-the workflow. That keeps the whole form to "no data shared".
-
 ## Reviewer's quick check
 
-Uploading a build with no Google services JSON still works: the workflow writes a
-placeholder file so Gradle is happy, and no messages are ever delivered.
+`npm ci` and `./gradlew bundleRelease` work without any Google services file;
+there is no Firebase Gradle plugin left in the build.

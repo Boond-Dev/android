@@ -13,6 +13,22 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.1
+
+- Sharing a link from another app works on a cold start, and says so when no server
+  is configured yet.
+- Removed the Apple and Google sign-in buttons; Boond servers use email and password.
+- Delete account: Settings → Account now removes the account and its data from the
+  server, with password and two-factor confirmation.
+- Two-factor: the recovery code gets its own screen with copy and share, the secret
+  can be copied, and an authenticator can be opened directly.
+- S3: "Test connection" now saves unsaved edits before testing.
+- Sign-in: the keyboard moves to the password field, trailing spaces are trimmed, and
+  errors appear inline instead of in a dialog.
+- Security: release builds refuse plain http except on localhost and .local names,
+  and the app no longer talks to Firebase at all (no notification prompt on launch).
+- Removed leftover Sentry and App Center code.
+
 ## 0.8.9
 
 - Create, edit and delete work again: the app now identifies itself to the server,

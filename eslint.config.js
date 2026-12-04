@@ -17,6 +17,8 @@ module.exports = [
                 //metro provides commonjs (require() for assets) and process at runtime
                 ...globals.commonjs,
                 process: 'readonly',
+                //react native runtime global (development builds)
+                __DEV__: 'readonly',
                 //compile-time define, injected by babel-plugin-transform-define
                 RAINDROP_ENVIRONMENT: 'readonly'
             }
