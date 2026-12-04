@@ -57,8 +57,10 @@ just link a compare diff. Do this before (or immediately after) pushing the tag.
    auto-generated body got right. For the first release, link
    `https://github.com/Boond-Dev/android/commits/<tag>` instead of a compare.
 
-   The workflow creates the release automatically on the tag push, so a tag push
-   followed by this patch is the normal order. If the release does not exist yet,
+   The workflow creates the release automatically on the tag push, as a pre-release
+   by default (test builds should not become "latest"); pass `prerelease=false` on a
+   manual dispatch when you mean to promote one. A tag push followed by this patch is
+   the normal order. If the release does not exist yet,
    wait for the workflow or create it with `POST /releases` (`tag_name`, `name`,
    `body`).
 

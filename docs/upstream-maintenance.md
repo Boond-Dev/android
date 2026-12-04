@@ -148,5 +148,6 @@ See [README](../README.md#release-workflow). Required secrets:
 - optional `GOOGLE_SERVICES_JSON_BASE64`
 
 The tag without `v` becomes `versionName`; the workflow run number becomes
-`versionCode`. Every release is a GitHub **release** containing the signed APK and
-AAB (versionCode is derived from the tag: `8700000 + major*10000 + minor*100 + patch`).
+`versionCode`. Every release is a GitHub **pre-release** (test builds; dispatch with
+`prerelease=false` to promote one) containing the signed APK and AAB (versionCode is
+derived from the tag: `8700000 + major*10000 + minor*100 + patch`).

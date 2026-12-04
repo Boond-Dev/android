@@ -119,7 +119,13 @@ git push origin v0.1.0
 Or dispatch **Build and Publish Android Release** with `tag=v0.1.0`.
 
 The tag (without `v`) becomes `APP_VERSION`/`versionName`; the workflow run number
-becomes `APP_VERSION_CODE`. Every release attaches:
+becomes `APP_VERSION_CODE`.
+
+Releases are **pre-releases** by default: they are test builds, so GitHub's "latest
+release" and Obtainium keep pointing at the last build that was deliberately
+promoted. Dispatch the workflow with `prerelease=false` for a full release.
+
+Every release attaches:
 
 - `boond-android-<version>.apk`
 - `boond-android-<version>.aab`
