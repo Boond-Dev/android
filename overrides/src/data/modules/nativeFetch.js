@@ -1,0 +1,101 @@
+import { API_ENDPOINT_URL, API_TIMEOUT } from 'data/constants/app'
+import { withNativeHeaders } from './headers'
+
+// One HTTP helper for the screens that cannot use the redux `Api` module
+// (backups, S3, import, server probe). Before this existed there were four
+// near-copies, each without a timeout, a retry or 401 handling.
+//
+//   request(path)                    -> parsed JSON, throws RequestError
+//   request(path, { method, body })  -> same
+//   raw(path)                        -> the Response, for uploads and probes
+//
+// Paths are relative to the API root (`/v1/`); absolute URLs are passed through.
+
+export class RequestError extends Error {
+	constructor(message, status) {
+		super(message)
+		this.name = 'RequestError'
+		this.status = status
+	}
+}
+
+const RETRIES = 1
+const RETRY_DELAY = 500
+
+function sleep(ms) {
+	return new Promise(resolve=>setTimeout(resolve, ms))
+}
+
+function describe(error, aborted) {
+	if (aborted)
+		return 'The server took too long to respond.'
+	if (!error?.message || /network request failed|failed to fetch/i.test(error.message))
+		return 'Could not reach the server. Check your connection.'
+	return error.message
+}
+
+export async function raw(path, options = {}) {
+	const {
+		timeout = API_TIMEOUT,
+		retries = RETRIES,
+		...init
+	} = options
+
+	const url = /^https?:\/\//i.test(path) ? path : API_ENDPOINT_URL + path
+	let lastError
+
+	for (let attempt = 0; attempt <= retries; attempt++) {
+		const abort = new AbortController()
+		const timer = setTimeout(()=>abort.abort(), timeout)
+
+		try {
+			return await fetch(url, {
+				credentials: 'include',
+				...init,
+				headers: withNativeHeaders(init.headers),
+				signal: abort.signal
+			})
+		} catch (error) {
+			lastError = error
+			//a timeout or an explicit abort is not retried: the network is there,
+			//the server is not answering
+			if (abort.signal.aborted)
+				throw new RequestError(describe(error, true), 408)
+			if (attempt < retries)
+				await sleep(RETRY_DELAY * (attempt + 1))
+		} finally {
+			clearTimeout(timer)
+		}
+	}
+
+	throw new RequestError(describe(lastError, false), 0)
+}
+
+export async function readJSON(res) {
+	try {
+		return await res.json()
+	} catch (e) {
+		throw new RequestError('The server returned something unexpected. Check the server address.', res.status)
+	}
+}
+
+export default async function request(path, options = {}) {
+	const res = await raw(path, options)
+
+	const type = (res.headers.get('Content-Type') || '').toLowerCase()
+	if (!type.includes('json')) {
+		if (!res.ok)
+			throw new RequestError(`HTTP ${res.status}`, res.status)
+		//an empty body with 204/205 is fine
+		if (res.status == 204 || res.status == 205)
+			return {}
+		throw new RequestError('The server returned something unexpected. Check the server address.', res.status)
+	}
+
+	const json = await readJSON(res)
+
+	if (!res.ok || json.result === false)
+		throw new RequestError(json.errorMessage || json.error || `HTTP ${res.status}`, res.status)
+
+	return json
+}

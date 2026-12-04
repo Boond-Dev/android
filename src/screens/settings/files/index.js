@@ -5,14 +5,10 @@ import { user as getUser } from 'data/selectors/user'
 import { ProgressView } from 'co/native'
 import { fileSize } from 'modules/format/number'
 import { ItemTitle, ItemSubinfo, styles } from 'co/style/item'
-import Button from 'co/button'
 import { Wrap, Body, LeadImage } from './style'
 
 function SettingsFiles({ navigation }) {
     const user = useSelector(getUser)
-
-    const onProPress = ()=>
-        navigation.navigate('settings/pro')
 
     return (
         <Wrap>
@@ -26,15 +22,6 @@ function SettingsFiles({ navigation }) {
                     <ItemSubinfo style={{textAlign: 'center'}}>{t.s('usedForUploads')}</ItemSubinfo>
                 </View>
             </Body>
-
-            {!user.pro && (
-                <Body>
-                    <ItemTitle />
-                    <Button 
-                        onPress={onProPress}
-                        title={t.s('upgradeToPro')} />
-                </Body>
-            )}
         </Wrap>
     )
 }

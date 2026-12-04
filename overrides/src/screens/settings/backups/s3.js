@@ -1,29 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
-import { API_ENDPOINT_URL } from 'data/constants/app'
+import request from 'data/modules/nativeFetch'
 
 import { ScrollForm, Form, FormSection, Input } from 'co/form'
 import Toggle from 'co/form/toggle'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
-import { withNativeHeaders } from 'data/modules/headers'
-
-const request = async (path, options={})=>{
-	const res = await fetch(API_ENDPOINT_URL + path, {
-		credentials: 'include',
-		headers: withNativeHeaders({
-			'Accept': 'application/json',
-			...(options.body ? { 'Content-Type': 'application/json' } : {})
-		}),
-		...options
-	})
-	const json = await res.json().catch(()=>({}))
-	if (!res.ok || json.result === false)
-		throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
-	return json
-}
 
 // Boond: per-account S3 backup destination (GET/PUT/DELETE
 // /v1/user/backup_destination + /test). The operator can additionally offer a
@@ -100,7 +84,11 @@ export default function SettingsBackupsS3() {
 			if (secretKey)
 				body.secretKey = secretKey
 
-			const json = await request('user/backup_destination', { method: 'PUT', body: JSON.stringify(body) })
+			const json = await request('user/backup_destination', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body)
+			})
 			apply(json.destination)
 			if (!quiet)
 				Alert.alert('', 'S3 destination saved')

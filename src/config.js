@@ -15,8 +15,7 @@ export const links = {
         },
         settings: {
             get account() { return server('/account') },
-            get backups() { return server('/settings/backups') },
-            get pro() { return server('/settings/pro') }
+            get backups() { return server('/settings/backups') }
         },
         get import() { return server('/settings/import') }
     },
@@ -31,7 +30,6 @@ export const links = {
         index: repo,
         desktopApp: repo,
         get import() { return server('/settings/import') },
-        pro: repo,
         search: repo,
         highlights: {
             index: repo,

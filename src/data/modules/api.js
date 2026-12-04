@@ -4,27 +4,45 @@ import {
 	API_ENDPOINT_URL,
 	APP_BASE_URL,
 	API_RETRIES,
-	API_TIMEOUT
+	API_RETRIES_GET,
+	API_TIMEOUT,
+	API_TIMEOUT_GET
 } from '../constants/app'
 import ApiError from './error'
 import { withNativeHeaders } from './headers'
 
-function* get(url, overrideOptions={}) {
-	const res = yield req(url, overrideOptions, API_RETRIES)
+// A reverse proxy or captive portal answers with HTML where JSON was expected.
+// Without this the caller got a raw SyntaxError, which says nothing useful.
+const unexpected = (res)=>new ApiError({ status: res.status || 502, errorMessage: 'The server returned something unexpected. Check the server address.' })
 
-	var json = {}
+function* readJSON(res) {
+	try {
+		return yield res.json()
+	} catch (e) {
+		throw unexpected(res)
+	}
+}
+
+function* get(url, overrideOptions={}) {
+	const res = yield req(url, { timeout: API_TIMEOUT_GET, ...overrideOptions }, API_RETRIES_GET)
+
 	if (res.headers){
 		const contentType = (res.headers.get('Content-Type')||'').toLowerCase()
 
 		if (contentType.includes('application/json')){
-			json = yield res.json()
+			const json = yield readJSON(res)
 			checkJSON(json)
+			return json
 		}
-		else if (contentType.includes('text/plain'))
+		if (contentType.includes('text/plain'))
 			return yield res.text()
 	}
 
-	return json;
+	// A 204 (no content) is a valid empty answer; anything else without JSON is not.
+	if (res.status == 204 || res.status == 205)
+		return {}
+
+	throw unexpected(res)
 }
 
 function* put(url, data={}, options={}) {
@@ -37,7 +55,7 @@ function* put(url, data={}, options={}) {
 		},
 		body: JSON.stringify(data)
 	})
-	const json = yield res.json()
+	const json = yield readJSON(res)
 	checkJSON(json)
 
 	return json;
@@ -53,7 +71,7 @@ function* post(url, data={}, options={}, retries=0) {
 		},
 		body: JSON.stringify(data)
 	}, retries)
-	const json = yield res.json()
+	const json = yield readJSON(res)
 	checkJSON(json)
 
 	return json;
@@ -75,10 +93,11 @@ function* upload(url, _body, options={}, retries=0) {
 	const res = yield req(url, {
 		...options,
 		method: 'PUT',
-		body
+		body,
+		timeout: 120000
 	}, retries)
 
-	const json = yield res.json()
+	const json = yield readJSON(res)
 	checkJSON(json)
 
 	return json;
@@ -94,7 +113,7 @@ function* del(url, data={}, options={}) {
 		},
 		...(data ? { body: JSON.stringify(data) } : {})
 	})
-	const json = yield res.json()
+	const json = yield readJSON(res)
 	checkJSON(json)
 
 	return json;

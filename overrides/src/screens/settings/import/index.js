@@ -5,24 +5,12 @@ import { useDispatch } from 'react-redux'
 import { pick, errorCodes } from '@react-native-documents/picker'
 import { API_ENDPOINT_URL } from 'data/constants/app'
 import { load as loadCollections } from 'data/actions/collections'
+import request, { raw as rawFetch, readJSON } from 'data/modules/nativeFetch'
 
 import { ScrollForm, Form, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
-import { withNativeHeaders } from 'data/modules/headers'
-
-const request = async (path, options={})=>{
-	const res = await fetch(API_ENDPOINT_URL + path, {
-		credentials: 'include',
-		headers: withNativeHeaders({ 'Accept': 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) }),
-		...options
-	})
-	const json = await res.json().catch(()=>({}))
-	if (!res.ok || json.result === false)
-		throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
-	return json
-}
 
 const validCover = url=>typeof url == 'string' && /^https:\/\//i.test(url)
 
@@ -42,6 +30,7 @@ function SettingsImport({ navigation }) {
 			if (node.title && node.title != 'Unsorted' && node.title != 'Uncategorized'){
 				const collection = await request('collection', {
 					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ title: node.title, ...(parentId ? { parentId } : {}) })
 				})
 				collectionId = collection.item?._id ?? -1
@@ -60,6 +49,7 @@ function SettingsImport({ navigation }) {
 			for (let i=0; i<items.length; i+=500){
 				await request('raindrops', {
 					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ items: items.slice(i, i+500) })
 				})
 				bookmarks += items.slice(i, i+500).length
@@ -100,15 +90,17 @@ function SettingsImport({ navigation }) {
 				type: file.type || 'application/octet-stream'
 			})
 
-			const res = await fetch(`${API_ENDPOINT_URL}import/file`, {
+			const res = await rawFetch('import/file', {
 				method: 'PUT',
 				body: form,
-				credentials: 'include',
-				headers: withNativeHeaders()
+				timeout: 120000,
+				retries: 0
 			})
-			const json = await res.json().catch(()=>({}))
-			if (!res.ok || json.result === false)
-				throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
+			if (!res.ok)
+				throw new Error(`HTTP ${res.status}`)
+			const json = await readJSON(res)
+			if (json.result === false)
+				throw new Error(json.errorMessage || json.error || 'Import failed')
 
 			const total = await importTree(json.items || [], count=>setStatus(`Importing… ${count}`))
 

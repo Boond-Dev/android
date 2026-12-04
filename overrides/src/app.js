@@ -23,7 +23,7 @@ import * as Settings from 'screens/settings'
 
 //deep links
 const linking = {
-    prefixes: ['rnio://'],
+    prefixes: ['boond://', 'rnio://'],
     config: {
         screens: {
             settings: 'settings'
@@ -32,14 +32,27 @@ const linking = {
 }
 
 function Routes({ logged }) {
-    //runtime deep links
+    // Initial + runtime deep links. Only navigate when signed in: the targets do
+    // not exist on the signed-out navigator, so an early link would throw instead
+    // of being ignored.
     const linkTo = useLinkTo()
     useEffect(()=>{
-        Linking.getInitialURL().then(url=>{
-            if (url)
-                linkTo(url.replace('rnio:/', ''))
-        })
-    }, [linkTo])
+        const open = url=>{
+            if (!url || !logged)
+                return
+
+            const path = String(url).replace(/^(boond|rnio):\/\/?/i, '')
+            if (!path)
+                return
+
+            try { linkTo(path) } catch (e) {}
+        }
+
+        Linking.getInitialURL().then(open).catch(()=>{})
+        const subscription = Linking.addEventListener('url', ({ url })=>open(url))
+
+        return ()=>subscription.remove()
+    }, [linkTo, logged])
 
     return (
         <Stack.Navigator>
@@ -93,8 +106,6 @@ function Routes({ logged }) {
                     <Stack.Screen name='settings/backups' component={Settings.Backups} options={Settings.Backups.options} />
                     <Stack.Screen name='settings/browser' component={Settings.Browser} options={Settings.Browser.options} />
                     <Stack.Screen name='settings/files' component={Settings.Files} options={Settings.Files.options} />
-                    <Stack.Screen name='settings/pro' component={Settings.ProStatus} options={Settings.ProStatus.options} />
-                    <Stack.Screen name='settings/pro/purchase' component={Settings.ProPurchase} options={Settings.ProPurchase.options} />
                     <Stack.Screen name='settings/profile' component={Settings.Profile} options={Settings.Profile.options} />
                     <Stack.Screen name='settings/appearance' component={Settings.Appearance} options={Settings.Appearance.options} />
                     <Stack.Screen name='settings/language' component={Settings.Language} options={Settings.Language.options} />

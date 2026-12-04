@@ -4,7 +4,6 @@
 
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission tools:node="remove" android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
-	<uses-permission android:name="com.android.vending.BILLING" />
 	
 	<application
 		android:name=".MainApplication"
@@ -30,6 +29,7 @@
 				<action android:name="android.intent.action.VIEW" />
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="boond" />
 				<data android:scheme="rnio" />
 			</intent-filter>
 		</activity>

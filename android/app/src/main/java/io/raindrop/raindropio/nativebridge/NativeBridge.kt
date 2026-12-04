@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.MimeTypeMap
+import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
@@ -45,6 +46,16 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
         }
 
         return constants
+    }
+
+    /** Drops every cookie, so a server switch cannot leak a session to the next host. */
+    @ReactMethod
+    fun clearCookies(promise: Promise) {
+        try {
+            CookieManager.getInstance().removeAllCookies { cleared -> promise.resolve(cleared) }
+        } catch (e: Exception) {
+            promise.reject("error", e)
+        }
     }
 
     /** Copies text to the clipboard (recovery codes, diagnostics, invite links). */

@@ -13,6 +13,21 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.2
+
+- One HTTP layer for the screens that talk to the server directly: every request now
+  has a timeout, one retry, and a readable message when a proxy answers with HTML
+  instead of JSON.
+- Server setup asks the server for its version: an outdated server says so, and a
+  wrong address is rejected instead of "connected".
+- Switching servers asks for confirmation and clears the old session cookie even when
+  the old server is unreachable.
+- Deep links work while the app is running, and use the `boond://` scheme.
+- Signing out asks the server to end the session properly.
+- Removed the Pro purchase screens, in-app billing, the old AI screen and the unused
+  Help/Blog/Desktop/Support screens; runtime libraries moved out of
+  optionalDependencies so a partial install cannot break the app.
+
 ## 0.9.1
 
 - Sharing a link from another app works on a cold start, and says so when no server

@@ -4,13 +4,13 @@ import { Alert, Linking } from 'react-native'
 import { API_ENDPOINT_URL } from 'data/constants/app'
 import { fileSize } from 'modules/format/number'
 import { downloadFile } from 'modules/native'
+import request from 'data/modules/nativeFetch'
 
 import { ScrollForm, Form, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
 import ActionList from './actions'
-import { withNativeHeaders } from 'data/modules/headers'
 
 const pad = n=>String(n).padStart(2, '0')
 const formatDate = iso=>{
@@ -25,18 +25,6 @@ const mimeFor = format=>({
 	csv: 'text/csv',
 	zip: 'application/zip'
 }[format] || 'application/octet-stream')
-
-const request = async (path, options={})=>{
-	const res = await fetch(API_ENDPOINT_URL + path, {
-		credentials: 'include',
-		...options,
-		headers: withNativeHeaders(options.headers)
-	})
-	const json = await res.json().catch(()=>({}))
-	if (!res.ok || json.result === false)
-		throw new Error(json.errorMessage || json.error || `HTTP ${res.status}`)
-	return json
-}
 
 // Boond: /v1/backups and /v1/backup exist on the self-hosted server, while the
 // web page upstream points at does not. List, create, download and push to S3

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -34,6 +34,7 @@ export default function ServerSetup({
 	const [value, setValue] = useState(initial)
 	const [phase, setPhase] = useState('idle') // idle | checking | ok | saving | error
 	const [problem, setProblem] = useState(null) // { message, retryable }
+	const [serverVersion, setServerVersion] = useState('')
 
 	const busy = phase == 'checking' || phase == 'ok' || phase == 'saving'
 	const insecure = /^http:\/\//i.test(value.trim())
@@ -50,6 +51,19 @@ export default function ServerSetup({
 		}
 	}, [onSubmit])
 
+	const confirmChange = useCallback(()=>
+		new Promise(resolve=>{
+			Alert.alert(
+				'Switch server?',
+				'You will be signed out of the current server and bookmarks cached on this device will be removed. Nothing is deleted from either server.',
+				[
+					{ text: 'Cancel', style: 'cancel', onPress: ()=>resolve(false) },
+					{ text: 'Switch', style: 'destructive', onPress: ()=>resolve(true) }
+				],
+				{ cancelable: true, onDismiss: ()=>resolve(false) }
+			)
+		}), [])
+
 	const onContinue = useCallback(async (skipCheck = false)=>{
 		if (busy) return
 		let url
@@ -62,6 +76,11 @@ export default function ServerSetup({
 		}
 		setProblem(null)
 
+		if (change && url != current && !await confirmChange()) {
+			if (mounted.current) setPhase('idle')
+			return
+		}
+
 		if (!skipCheck && url != current) {
 			setPhase('checking')
 			const res = await checkServer(url)
@@ -72,11 +91,11 @@ export default function ServerSetup({
 				return
 			}
 			setPhase('ok')
-			await new Promise(r=>setTimeout(r, 450))
+			if (res.version) setServerVersion(res.version)
 			if (!mounted.current) return
 		}
 		save(url)
-	}, [busy, value, current, save])
+	}, [busy, value, current, change, confirmChange, save])
 
 	const onChange = useCallback(text=>{
 		setValue(text)
@@ -168,7 +187,9 @@ export default function ServerSetup({
 							<Text style={[styles.message, { color: c.muted }]}>http:// is not encrypted. Only use it on a network you trust.</Text>
 						</View>
 					) : (
-						<Text style={[styles.help, { color: c.faint }]}>The address you use to open Boond in a browser.</Text>
+						<Text style={[styles.help, { color: c.faint }]}>
+							{serverVersion ? `Boond ${serverVersion}` : 'The address you use to open Boond in a browser.'}
+						</Text>
 					)}
 
 					<TouchableOpacity

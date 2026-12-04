@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { useDispatch, useStore } from 'react-redux'
 import { userStatus } from 'data/selectors/user'
 import { USER_NOT_AUTHORIZED } from 'data/constants/user'
-import { API_ENDPOINT_URL, configureServer } from 'data/constants/app'
+import { API_ENDPOINT_URL } from 'data/constants/app'
+import { clearCookies } from 'modules/native'
 import { getServerUrl, saveServerUrl, normalizeServerUrl } from 'local/server'
 import { withNativeHeaders } from 'data/modules/headers'
 
@@ -18,12 +19,20 @@ async function logoutOldServer() {
 	const abort = new AbortController()
 	const timer = setTimeout(()=>abort.abort(), 4000)
 	try {
-		await fetch(API_ENDPOINT_URL + 'auth/logout?no_redirect&', { headers: withNativeHeaders(), signal: abort.signal })
+		await fetch(API_ENDPOINT_URL + 'auth/logout?no_redirect&', {
+			method: 'POST',
+			headers: withNativeHeaders(),
+			signal: abort.signal
+		})
 	} catch (e) {
 		//unreachable or already signed out: nothing more to do
 	} finally {
 		clearTimeout(timer)
 	}
+
+	//the cookie lives in the shared cookie store: drop it even when the old server
+	//never answered, so the next server cannot receive it
+	try { await clearCookies() } catch (e) {}
 }
 
 export function useSwitchServer() {
@@ -37,8 +46,8 @@ export function useSwitchServer() {
 		if (changed && userStatus(store.getState()).authorized == 'yes')
 			await logoutOldServer()
 
+		//saveServerUrl configures the API bindings as part of saving
 		const saved = saveServerUrl(raw)
-		configureServer(saved)
 
 		if (changed) {
 			dispatch({ type: 'RESET' })

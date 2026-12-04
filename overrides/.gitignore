@@ -1,0 +1,32 @@
+# Sensitive info
+.env
+etc/keystore.jks
+etc/private_key.pepk
+*.keystore
+!debug.keystore
+
+# OS
+.DS_Store
+
+# Android / Gradle
+*.iml
+.gradle/
+build/
+.cxx/
+.cxx
+local.properties
+captures/
+.externalNativeBuild/
+*.hprof
+
+# Node / Metro
+node_modules/
+npm-debug.log
+yarn-error.log
+.metro-health-check*
+.tmp/
+
+# Editors
+.idea/
+.vscode/
+*.swp

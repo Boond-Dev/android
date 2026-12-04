@@ -1,0 +1,1 @@
+Server setup shows the server version, switching servers confirms and clears the old session, deep links work while running, and one HTTP layer gives every request a timeout and a readable error.

@@ -5,5 +5,6 @@ export const {
 	appVersion,
 	openFileUrl,
 	downloadFile,
-	copyText
+	copyText,
+	clearCookies
 } = NativeModules.NativeBridge
