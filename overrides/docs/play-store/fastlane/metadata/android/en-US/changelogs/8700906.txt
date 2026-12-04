@@ -1,0 +1,1 @@
+No visible changes: the app identifies itself to the server as a native client, and a runtime dependency moved out of dev-only packages.

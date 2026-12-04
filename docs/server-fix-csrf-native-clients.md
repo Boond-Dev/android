@@ -210,11 +210,13 @@ start a backup — all four were 403 before the fix.
 screens that call `fetch` directly):
 
 ```
-Sec-Fetch-Site: same-origin
 X-Boond-Client: android
 ```
 
-That makes builds from v0.8.9 work against an unpatched server (`Sec-Fetch-Site`
-alone satisfies the current rule) and gives the server the marker for a stricter
-rule. Existing installs still need this server change, which is why it is worth
-shipping.
+`Sec-Fetch-Site: same-origin` was the first workaround and is deliberately gone:
+spoofing a browser-only header works, but it says something untrue and would break
+if the server starts checking the Host alongside it. The marker is the honest
+signal, and it is what the tightened rule should key on.
+
+Existing installs (v0.8.8 and earlier, which send neither header) still need the
+server-side allowance for header-less requests.

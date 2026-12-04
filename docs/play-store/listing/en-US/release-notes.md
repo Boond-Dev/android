@@ -13,6 +13,15 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.6
+
+Two follow-ups from the same review, neither visible in the UI:
+
+- API requests identify themselves with `X-Boond-Client: android` instead of
+  pretending to be a browser with `Sec-Fetch-Site: same-origin`.
+- `prop-types` moved to runtime dependencies: 30+ components import it, so a
+  production install without dev dependencies would have crashed.
+
 ## 0.9.5
 
 No visible changes: this release is about how the project is built and checked.
