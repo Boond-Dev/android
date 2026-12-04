@@ -161,6 +161,19 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "artifacts/boond-android-${VERSION}.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "artifacts/boond-android-${VERSION}.aab"
 
+          # Without these two a release crash report is a wall of obfuscated names.
+          mapping=android/app/build/outputs/mapping/release/mapping.txt
+          if [ -f "$mapping" ]; then
+            cp "$mapping" "artifacts/boond-android-${VERSION}-mapping.txt"
+          else
+            echo "warning: no R8 mapping produced" >&2
+          fi
+
+          symbols=android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          if [ -f "$symbols" ]; then
+            cp "$symbols" "artifacts/boond-android-${VERSION}-native-symbols.zip"
+          fi
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -174,4 +187,6 @@ jobs:
           files: |
             artifacts/boond-android-${{ steps.version.outputs.version }}.apk
             artifacts/boond-android-${{ steps.version.outputs.version }}.aab
+            artifacts/boond-android-${{ steps.version.outputs.version }}-mapping.txt
+            artifacts/boond-android-${{ steps.version.outputs.version }}-native-symbols.zip
 

@@ -13,6 +13,17 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.3
+
+- Downloads have friendly names (`boond-backup-2026-12-04.html`) and report when they
+  start or fail instead of failing silently.
+- Files open with the right MIME type, and documents get read permission.
+- Crash reports can be symbolicated: the R8 mapping and native symbols are attached to
+  every release.
+- Android 12+ never carries app data between devices.
+- The WebView identifies as BoondMobile, matching the app's own User-Agent.
+- Removed the last Firebase push code (no notification permission, no Google traffic).
+
 ## 0.9.2
 
 - One HTTP layer for the screens that talk to the server directly: every request now

@@ -1,0 +1,1 @@
+Downloads get friendly names and report success or failure, files open with the right type, and release builds ship symbols so crashes are readable.

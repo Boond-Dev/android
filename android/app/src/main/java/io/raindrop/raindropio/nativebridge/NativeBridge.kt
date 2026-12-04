@@ -1,6 +1,7 @@
 package io.raindrop.raindropio.nativebridge
 
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -10,7 +11,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Environment
 import android.webkit.CookieManager
-import android.webkit.MimeTypeMap
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -71,38 +71,56 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
     @ReactMethod
     fun openFileUrl(url: String, mimeType: String?) {
         val cR: ContentResolver = context.contentResolver
-        val mime: MimeTypeMap = MimeTypeMap.getSingleton()
 
-        // Details
         val uri: Uri = Uri.parse(url)
-        val detectedMimeType: String? = mime.getExtensionFromMimeType(cR.getType(uri))
 
-        // Start activity
+        // getType() is already a MIME type; mapping it through
+        // getExtensionFromMimeType() turned "application/pdf" into "pdf"
+        val resolved = mimeType?.takeIf { it.isNotEmpty() }
+            ?: cR.getType(uri)
+            ?: "*/*"
+
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mimeType?.takeIf { it.isNotEmpty() } ?: detectedMimeType)
-            flags = Intent.FLAG_ACTIVITY_NO_HISTORY
+            setDataAndType(uri, resolved)
+            addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        getCurrentActivity()?.startActivity(Intent.createChooser(intent, ""))
+
+        try {
+            getCurrentActivity()?.startActivity(Intent.createChooser(intent, ""))
+        } catch (e: ActivityNotFoundException) {
+            // no app can open this type: nothing sensible left to do
+        } catch (e: Exception) {
+        }
     }
 
     /**
      * Boond: downloads a file through Android's DownloadManager so the request
      * carries the app's session cookie (the external browser has no session).
-     * Used for backups and exports.
+     * Resolves with the download id, rejects with a message the caller can show.
+     * `fileName` is the friendly name shown in Downloads and in the notification.
      */
     @ReactMethod
-    fun downloadFile(url: String, mimeType: String?) {
+    fun downloadFile(url: String, mimeType: String?, fileName: String?, promise: Promise) {
         try {
             val uri = Uri.parse(url)
+            if (uri.scheme != "http" && uri.scheme != "https") {
+                promise.reject("invalid_url", "Only http(s) downloads are supported")
+                return
+            }
+
             val request = DownloadManager.Request(uri)
 
             val cookie = CookieManager.getInstance().getCookie(url)
             if (!cookie.isNullOrEmpty())
                 request.addRequestHeader("Cookie", cookie)
 
-            val name = uri.lastPathSegment?.takeIf { it.isNotEmpty() } ?: "download"
+            val name = fileName?.takeIf { it.isNotBlank() }
+                ?: uri.lastPathSegment?.takeIf { it.isNotEmpty() }
+                ?: "boond-download"
 
             request.setTitle(name)
+            request.setDescription("Boond")
             if (!mimeType.isNullOrEmpty())
                 request.setMimeType(mimeType)
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -114,8 +132,9 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
             }
 
             val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
+            promise.resolve(manager.enqueue(request).toString())
         } catch (e: Exception) {
+            promise.reject("download_failed", e.message ?: "Could not start the download", e)
         }
     }
 }

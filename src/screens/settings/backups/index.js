@@ -73,10 +73,19 @@ function SettingsBackup({ navigation }) {
 	const onError = error=>
 		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
 
-	const startDownload = (item, format)=>{
+	const startDownload = async (item, format)=>{
 		const url = `${API_ENDPOINT_URL}backup/${item._id}.${format}`
-		if (typeof downloadFile == 'function')
-			downloadFile(url, mimeFor(format))
+		const stamp = item.created ? String(item.created).slice(0, 10) : new Date().toISOString().slice(0, 10)
+		const name = `boond-backup-${stamp}.${format}`
+
+		if (typeof downloadFile == 'function') {
+			try {
+				await downloadFile(url, mimeFor(format), name)
+				Alert.alert('Download started', `It appears in Downloads and in your notifications as ${name}.`)
+			} catch (error) {
+				Alert.alert(t.s('error'), error?.message || 'Could not start the download')
+			}
+		}
 		else
 			Linking.openURL(url)
 	}

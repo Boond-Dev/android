@@ -1,6 +1,9 @@
 # React native
 -keep class com.facebook.hermes.unicode.** { *; }
 -keep class com.facebook.jni.** { *; }
+# The Kotlin package (and the Gradle namespace) is still upstream's
+# io.raindrop.raindropio even though the applicationId is com.boond.app. If the
+# namespace is ever renamed, update this rule too.
 -keep class io.raindrop.raindropio.BuildConfig { *; }
 
 # react-native-inappbrowser

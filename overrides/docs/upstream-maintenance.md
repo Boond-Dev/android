@@ -13,6 +13,21 @@ merge exercise.
 - `overrides/src/data/modules/api.js` - merges those headers in `req()`.
 - `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
 
+## Native pieces
+
+- `overrides/android/.../NetworkGuard.kt` - app User-Agent (`Boond/<version>`) and the
+  cookie-jar guard. `src/co/native/WebView.js` sets `applicationNameForUserAgent:
+  'BoondMobile'`; keep the two in step.
+- `overrides/android/.../nativebridge/NativeBridge.kt` - `downloadFile` (DownloadManager,
+  resolves a promise), `copyText`, `clearCookies`, `openFileUrl`.
+- `overrides/android/app/src/main/res/xml/network_security_config.xml` - HTTPS-only in
+  release, cleartext allowed for localhost/10.0.2.2/.local; the debug source set
+  overrides it and allows any cleartext.
+- Removed from upstream: Firebase/FCM (`fcm/` package, `MessagingService`, push
+  permission, google-services plugin), Apple/Google sign-in and the Pro purchase flow.
+  `scripts/apply-overrides` cannot express deletions - this list is the deletion
+  manifest until the script grows one.
+
 ## Source of truth
 
 `overrides/` is the complete set of Boond-modified files. Every file in that directory

@@ -159,9 +159,28 @@ object NetworkGuard {
                 val value = pair.substring(idx + 1).trim()
                 if (name.isEmpty()) continue
                 try {
-                    out.add(Cookie.Builder().name(name).value(value).domain(url.host).build())
+                    val builder = Cookie.Builder()
+                        .name(name)
+                        .value(value)
+                        .domain(url.host)
+                        .path("/")
+                    if (url.isHttps)
+                        builder.secure()
+                    builder.httpOnly()
+                    out.add(builder.build())
                 } catch (_: Throwable) {}
             }
+
+            // Write the sanitised set back, so the next request can use the jar
+            // again instead of re-parsing the malformed header every time.
+            if (out.isNotEmpty()) {
+                try {
+                    jar?.saveFromResponse(url, out)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "could not write sanitised cookies back for $url", t)
+                }
+            }
+
             return out
         }
     }

@@ -12,7 +12,8 @@ const Loading = styled(ActivityIndicator)`
 `
 
 export const WebView = styled(NativeWebView).attrs(({ source, onShouldStartLoadWithRequest })=>({
-	applicationNameForUserAgent: 'RaindropMobile',
+	//keep this in step with NetworkGuard.USER_AGENT, so the server sees one client
+	applicationNameForUserAgent: 'BoondMobile',
 
 	androidLayerType: 'hardware',
 	startInLoadingState: true,
