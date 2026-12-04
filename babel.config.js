@@ -4,7 +4,9 @@ module.exports = {
 		production: {
 			plugins: [
 				'lodash',
-				'transform-remove-console',
+				//console.log is noise in release; warnings and errors are how a
+				//user's log can still explain a failure
+				['transform-remove-console', { exclude: ['error', 'warn'] }],
 				'@babel/transform-react-constant-elements'
 			]
 		}

@@ -8,8 +8,9 @@
     "local:prod": "react-native run-android --mode=release",
     "build": "cd android && ./gradlew bundleRelease",
     "clean": "cd android && rm -rf .gradle .idea build app/.cxx app/.gradle app/build app/release app/app.iml local.properties rn3.iml && ./gradlew clean",
-    "lint": "eslint .",
-    "postinstall": "patch-package && sync-dotenv"
+    "lint": "eslint src",
+    "postinstall": "patch-package && sync-dotenv",
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "^9.2.1",

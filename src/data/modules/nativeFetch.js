@@ -1,5 +1,6 @@
 import { API_ENDPOINT_URL, API_TIMEOUT } from 'data/constants/app'
 import { withNativeHeaders } from './headers'
+import { describeApiError, isUnexpectedType } from './errors'
 
 // One HTTP helper for the screens that cannot use the redux `Api` module
 // (backups, S3, import, server probe). Before this existed there were four
@@ -98,7 +99,7 @@ export default async function request(path, options = {}) {
 	const res = await raw(path, options)
 
 	const type = (res.headers.get('Content-Type') || '').toLowerCase()
-	if (!type.includes('json')) {
+	if (isUnexpectedType(type)) {
 		if (!res.ok)
 			throw new RequestError(`HTTP ${res.status}`, res.status)
 		//an empty body with 204/205 is fine
@@ -110,7 +111,7 @@ export default async function request(path, options = {}) {
 	const json = await readJSON(res)
 
 	if (!res.ok || json.result === false)
-		throw new RequestError(json.errorMessage || json.error || `HTTP ${res.status}`, res.status)
+		throw new RequestError(describeApiError(json, res.status), res.status)
 
 	return json
 }

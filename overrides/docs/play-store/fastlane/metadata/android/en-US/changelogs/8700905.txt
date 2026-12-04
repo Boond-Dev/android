@@ -1,0 +1,1 @@
+No visible changes: tests and checks in CI, verified overlay, pinned release actions and SHA-256 checksums for every file.

@@ -1,6 +1,6 @@
 import { createMMKV } from 'react-native-mmkv'
 import { withNativeHeaders } from 'data/modules/headers'
-import { configureServer, normalizeServerUrl } from 'data/constants/app'
+import { configureServer, normalizeServerUrl, compareVersions, MIN_SERVER_VERSION } from 'data/constants/app'
 
 export { normalizeServerUrl }
 
@@ -56,20 +56,6 @@ export function clearServerUrl() {
 export function serverLabel(url) {
 	return String(url || '').replace(/^https?:\/\//i, '')
 }
-
-// Version compare for "server too old" checks: 0.16.9 < 0.17.0.
-export function compareVersions(a, b) {
-	const pa = String(a || '').replace(/^v/i, '').split('.').map(n=>parseInt(n, 10) || 0)
-	const pb = String(b || '').replace(/^v/i, '').split('.').map(n=>parseInt(n, 10) || 0)
-	for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-		const d = (pa[i] || 0) - (pb[i] || 0)
-		if (d)
-			return d > 0 ? 1 : -1
-	}
-	return 0
-}
-
-export const MIN_SERVER_VERSION = '0.16.0'
 
 // Ask the server what it is: GET /version answers {"name":"boond","version":"v0.16.9"}.
 // That identifies a Boond server exactly, and gives the app something to negotiate

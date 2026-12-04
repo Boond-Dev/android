@@ -31,12 +31,14 @@ module.exports = [
             'react/react-in-jsx-scope': 'off',
             'react/display-name': 'off',
             'react/prop-types': 'off',
-            'no-unused-vars': 'off',
+            //warnings, not errors: dead code shows up without blocking a build
+            'no-unused-vars': ['warn', { args: 'none', varsIgnorePattern: '^_', caughtErrors: 'none' }],
             'no-empty': ['error', { allowEmptyCatch: true }]
         }
     },
     {
-        files: ['*.js'],
+        //tooling files at the root and in scripts/ run on node
+        files: ['*.js', 'scripts/**/*.js'],
         languageOptions: {
             globals: globals.node
         }

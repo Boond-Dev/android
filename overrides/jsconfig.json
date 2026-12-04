@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "baseUrl": ".",
+        "paths": {
+            "assets/*": ["./src/assets/*"],
+            "co/*": ["./src/co/*"],
+            "config": ["./src/config.js"],
+            "t": ["./src/modules/translate"],
+            "data/*": ["./src/data/*"],
+            "local/*": ["./src/local/*"],
+            "modules/*": ["./src/modules/*"],
+            "screens/*": ["./src/screens/*"],
+            "t/*": ["./src/modules/translate/*"]
+        }
+    },
+    "exclude": ["node_modules"]
+}

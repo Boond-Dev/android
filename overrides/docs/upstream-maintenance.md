@@ -13,6 +13,15 @@ merge exercise.
 - `overrides/src/data/modules/api.js` - merges those headers in `req()`.
 - `overrides/src/local/server.js`, `src/local/switchServer.js`, `src/screens/settings/backups/{index,s3}.js`, `src/screens/settings/import/index.js` - same headers on the fetch calls these screens make directly.
 
+## Overlay files
+
+- `overrides/` mirrors every file Boond changes, byte for byte.
+- `overrides/DELETE.txt` lists upstream files Boond removes; `apply-overrides` honours
+  it and `scripts/check-overrides.{sh,ps1}` fails when the two drift apart. CI runs the
+  check on every push.
+- `scripts/apply-overrides.{sh,ps1}` copy the overlay and then delete the manifest
+  entries.
+
 ## Native pieces
 
 - `overrides/android/.../NetworkGuard.kt` - app User-Agent (`Boond/<version>`) and the

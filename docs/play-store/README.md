@@ -96,6 +96,13 @@ Paste this wherever you announce the app — it is the whole onboarding:
 
 Track URLs are stable, so this text does not change between releases. The same
 steps are in the repository [README](../../README.md#install-from-google-play).
+## Demo account hygiene
+
+The public demo account (`demo` / `demodemo` on `api.200144.xyz`) is writable by
+anyone who reads the README. Reset its password and re-run
+`scripts/seed-demo-user.ps1` on a schedule (monthly is enough), and keep nothing
+private in it.
+
 ## Notes
 
 - Package name is `com.boond.app`; switching it after the first upload is not

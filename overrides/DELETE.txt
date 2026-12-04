@@ -1,0 +1,18 @@
+# Upstream files Boond removes.
+#
+# `overrides/` can only add or replace files, so a deletion has to be listed here
+# and performed by scripts/apply-overrides.* (and checked by check-overrides.*).
+# One repo-relative path per line; `#` starts a comment.
+android/app/src/main/java/io/raindrop/raindropio/fcm
+src/screens/auth/native
+src/push-notifications.js
+src/modules/fcm.js
+src/screens/settings/pro
+src/screens/ask
+src/screens/settings/blog
+src/screens/settings/desktop
+src/screens/settings/help
+src/screens/settings/support
+src/data/actions/rate.js
+src/data/reducers/rate.js
+src/data/constants/rate.js

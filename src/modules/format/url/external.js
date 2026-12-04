@@ -1,4 +1,5 @@
 import { APP_DOMAIN } from 'data/constants/app'
+import { hostMatches } from 'data/modules/errors'
 
 // Boond: resolve links that belong to the configured server through the in-app
 // browser, so the session cookie is sent. Compare the parsed hostname, not a
@@ -7,14 +8,7 @@ export default async function external(link) {
 	if (!APP_DOMAIN || !link)
 		return link
 
-	let hostname
-	try {
-		hostname = new URL(link).hostname
-	} catch (e) {
-		return link
-	}
-
-	if (hostname != APP_DOMAIN && !hostname.endsWith('.' + APP_DOMAIN))
+	if (!hostMatches(link, APP_DOMAIN))
 		return link
 
 	try {

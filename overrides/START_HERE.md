@@ -16,36 +16,8 @@ The server, web client, and browser extensions live in the sibling repository:
 
 ## Install from Google Play
 
-The app ships through a **closed testing** track that anyone can join.
-
-1. Join the tester group: <https://groups.google.com/g/boond-closed-testers>
-   (`boond-closed-testers@googlegroups.com`). It is open to everyone — no approval
-   step.
-2. Open <https://play.google.com/apps/testing/com.boond.app> and tap **Become a
-   tester**. The Play listing stays hidden until you do.
-3. Install Boond from the Play Store listing, or from the link shown after you
-   become a tester.
-
-Play can take a few minutes to pick up a new group membership; if the testing page
-still says you are not a tester, reopen it a little later. Staying in the group
-keeps the app updating through Play.
-
-Prefer sideloading? Every tag publishes a signed APK and AAB in
-[Releases](https://github.com/Boond-Dev/android/releases). The GitHub APK is signed
-with the upload key, while Play re-signs with the app-signing key, so if you
-already installed from Play, uninstall it before installing the APK.
-
-### Demo account
-
-To try the app without a server of your own, sign in to the Boond test server. The
-server URL, username and password, and the caveat that it is a shared sandbox, are
-in [README § Demo account](README.md#demo-account).
-
-## Release notes
-
-Every tag needs a notes entry; the procedure and the rules live in
-[`skills/release-notes/SKILL.md`](skills/release-notes/SKILL.md). Follow it before
-pushing the tag.
+The install steps (tester group, "Become a tester", the demo account) live in one
+place: [README § Install from Google Play](README.md#install-from-google-play).
 
 ## Repository layout
 

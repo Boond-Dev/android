@@ -13,6 +13,19 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.5
+
+No visible changes: this release is about how the project is built and checked.
+
+- Unit tests for the pure helpers (server address parsing, version compare, server
+  link matching, error messages) run in CI on every push and pull request.
+- CI lints, tests and verifies that `overrides/` matches the working tree before a
+  release is assembled; the overlay can now express deletions.
+- Release actions are pinned to commit SHAs, builds are serialised per tag, and each
+  release carries a SHA-256 checksum file next to the APK and AAB.
+- Release builds keep `console.warn`/`console.error`, so a user's log still explains
+  a failure.
+
 ## 0.9.4
 
 - The app's own screens are translated: server setup, backups, S3, import, two-factor,
