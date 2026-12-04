@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
 import { useDispatch } from 'react-redux'
 import { pick, errorCodes } from '@react-native-documents/picker'
-import { API_ENDPOINT_URL } from 'data/constants/app'
 import { load as loadCollections } from 'data/actions/collections'
 import request, { raw as rawFetch, readJSON } from 'data/modules/nativeFetch'
 
@@ -12,7 +11,18 @@ import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
 
-const validCover = url=>typeof url == 'string' && /^https:\/\//i.test(url)
+const validCover = url=>typeof url == 'string' && /^https?:\/\//i.test(url)
+
+// Titles that mean "no folder": the server may answer with either spelling, and
+// upstream files come from browsers in any language.
+const isUnsorted = title=>{
+	const value = String(title || '').trim().toLowerCase()
+	return !value || value == 'unsorted' || value == 'uncategorized' || value == 'unsorted bookmarks'
+}
+
+const countBookmarks = nodes=>
+	(nodes || []).reduce((total, node)=>
+		total + (node.bookmarks || []).length + countBookmarks(node.folders), 0)
 
 // Boond: PUT /v1/import/file only parses the upload and returns a folder tree -
 // the client persists it. Do that here (collections + batched bookmarks) so the
@@ -21,13 +31,21 @@ function SettingsImport({ navigation }) {
 	const dispatch = useDispatch()
 	const [busy, setBusy] = useState(false)
 	const [status, setStatus] = useState('')
+	const [progress, setProgress] = useState(null) // { done, total }
+	const cancel = useRef(null)
 
-	const importTree = async (nodes, onProgress)=>{
+	const onCancel = useCallback(()=>{
+		if (cancel.current)
+			cancel.current.abort()
+	}, [])
+
+	const importTree = async (nodes, { total, onProgress, signal })=>{
 		let bookmarks = 0
+
 		const runNode = async (node, parentId)=>{
 			let collectionId = -1
 
-			if (node.title && node.title != 'Unsorted' && node.title != 'Uncategorized'){
+			if (!isUnsorted(node.title)){
 				const collection = await request('collection', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
@@ -47,13 +65,16 @@ function SettingsImport({ navigation }) {
 			}))
 
 			for (let i=0; i<items.length; i+=500){
+				if (signal.aborted)
+					throw new Error('cancelled')
+
 				await request('raindrops', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ items: items.slice(i, i+500) })
 				})
 				bookmarks += items.slice(i, i+500).length
-				onProgress(bookmarks)
+				onProgress(bookmarks, total)
 			}
 
 			for (const child of node.folders || [])
@@ -67,6 +88,9 @@ function SettingsImport({ navigation }) {
 	}
 
 	const onPick = async ()=>{
+		if (busy)
+			return
+
 		let files = []
 		try{
 			files = await pick()
@@ -79,8 +103,15 @@ function SettingsImport({ navigation }) {
 			return
 
 		const file = files[0]
+		const controller = new AbortController()
+		cancel.current = controller
+
 		setBusy(true)
-		setStatus('Uploading…')
+		setStatus(t.s('boondImportUploading'))
+		setProgress(null)
+
+		let imported = 0
+		let total = 0
 
 		try{
 			const form = new FormData()
@@ -94,7 +125,8 @@ function SettingsImport({ navigation }) {
 				method: 'PUT',
 				body: form,
 				timeout: 120000,
-				retries: 0
+				retries: 0,
+				signal: controller.signal
 			})
 			if (!res.ok)
 				throw new Error(`HTTP ${res.status}`)
@@ -102,19 +134,42 @@ function SettingsImport({ navigation }) {
 			if (json.result === false)
 				throw new Error(json.errorMessage || json.error || 'Import failed')
 
-			const total = await importTree(json.items || [], count=>setStatus(`Importing… ${count}`))
+			const nodes = json.items || []
+			total = countBookmarks(nodes)
+			setProgress({ done: 0, total })
+
+			imported = await importTree(nodes, {
+				total,
+				signal: controller.signal,
+				onProgress: (done, all)=>setProgress({ done, total: all })
+			})
 
 			dispatch(loadCollections())
 			Alert.alert(
 				t.s('import'),
-				`Imported ${total} bookmark${total == 1 ? '' : 's'}.`,
+				t.s('boondImportDone').replace('{count}', String(imported)),
 				[{ text: 'OK', onPress: ()=>navigation.goBack() }]
 			)
 		}catch(error){
-			//part of the file may already be on the server: show it
 			dispatch(loadCollections())
-			Alert.alert(t.s('error'), error?.message || 'Import failed')
+
+			if (controller.signal.aborted)
+				Alert.alert(
+					t.s('import'),
+					t.s('boondImportCancelled').replace('{done}', String(imported))
+				)
+			else if (imported > 0)
+				Alert.alert(
+					t.s('error'),
+					t.s('boondImportPartial')
+						.replace('{done}', String(imported))
+						.replace('{total}', String(total || imported))
+						.replace('{error}', error?.message || 'Import failed')
+				)
+			else
+				Alert.alert(t.s('error'), error?.message || 'Import failed')
 		}finally{
+			cancel.current = null
 			setBusy(false)
 			setStatus('')
 		}
@@ -122,7 +177,13 @@ function SettingsImport({ navigation }) {
 
 	return (
 		<ScrollForm>
-			<FormSection><SectionText>{t.s('import')}</SectionText></FormSection>
+			<FormSection>
+				<SectionText>
+					Imports a browser export or an Evernote file. Folders become collections,
+					bookmarks are added in batches, and a failure halfway keeps what was already
+					imported.
+				</SectionText>
+			</FormSection>
 
 			<Form>
 				<Goto
@@ -130,11 +191,18 @@ function SettingsImport({ navigation }) {
 					icon='file-text'
 					color='purple'
 					label='Netscape HTML, CSV, TXT, JSON, ENEX'
-					subLabel='Pick file'
-					onPress={busy ? undefined : onPick} />
+					subLabel={busy ? t.s('boondImportUploading') : t.s('boondImportPick')} />
 			</Form>
 
-			{status ? (
+			{progress ? (
+				<FormSection>
+					<SectionText>
+						{t.s('boondImportProgress')
+							.replace('{done}', String(progress.done))
+							.replace('{total}', String(progress.total))}
+					</SectionText>
+				</FormSection>
+			) : status ? (
 				<FormSection><SectionText>{status}</SectionText></FormSection>
 			) : null}
 
@@ -143,8 +211,14 @@ function SettingsImport({ navigation }) {
 					bold
 					background='color.accent'
 					disabled={busy}
-					title={busy ? 'Importing…' : 'Choose file'}
+					title={t.s('boondImportPick')}
 					onPress={onPick} />
+
+				{busy ? (
+					<Button
+						title={t.s('boondImportCancel')}
+						onPress={onCancel} />
+				) : null}
 			</Buttons>
 		</ScrollForm>
 	)

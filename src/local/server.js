@@ -6,6 +6,8 @@ export { normalizeServerUrl }
 
 const storage = createMMKV({ id: 'boond' })
 const KEY = 'server_url'
+const RECENT_KEY = 'recent_servers'
+const RECENT_LIMIT = 4
 
 // Boond: the App component re-renders (and the signed-in navigator is torn down) when
 // the server changes, so a change made from Settings or the sign-in screen actually
@@ -25,8 +27,24 @@ export function saveServerUrl(raw) {
 	//configure first: the bindings must be right before any listener re-renders
 	const url = configureServer(raw)
 	storage.set(KEY, url)
+	rememberServer(url)
 	listeners.forEach(fn=>fn(url))
 	return url
+}
+
+// The last few addresses, newest first, offered on the setup screen.
+export function getRecentServers() {
+	try {
+		const list = JSON.parse(storage.getString(RECENT_KEY) || '[]')
+		return Array.isArray(list) ? list.filter(url=>typeof url == 'string' && url) : []
+	} catch (e) {
+		return []
+	}
+}
+
+function rememberServer(url) {
+	const list = [url, ...getRecentServers().filter(item=>item != url)].slice(0, RECENT_LIMIT)
+	storage.set(RECENT_KEY, JSON.stringify(list))
 }
 
 export function clearServerUrl() {

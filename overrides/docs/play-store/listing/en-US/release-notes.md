@@ -13,6 +13,26 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.4
+
+- The app's own screens are translated: server setup, backups, S3, import, two-factor,
+  account and about use the app language, falling back to English.
+- Server setup: the current address is filled in, a Paste shortcut reads the clipboard,
+  recent servers are offered, and the screen has proper accessibility labels.
+- Backups: pull to refresh, a visible "backup in progress" row, polling until the
+  archive appears, confirmation before deleting a remote copy, and toasts instead of
+  dialogs. Upload to S3 only appears when a destination exists.
+- Import: shows progress against a total, can be cancelled, and reports how many
+  bookmarks were imported before a failure.
+- Sign-in screen: the server is shown first, with a demo-server shortcut.
+- Account: show/hide password, confirm the new password, clear the full name, and a
+  warning before discarding edits.
+- About: version, build number, server version, privacy/release/issue links, copy
+  diagnostics and a "check for updates" button.
+- Bookmarks without a cover and without a favicon show a coloured letter tile instead
+  of an empty slot.
+- Sharing into Boond confirms the save with an Undo button.
+
 ## 0.9.3
 
 - Downloads have friendly names (`boond-backup-2026-12-04.html`) and report when they

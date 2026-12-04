@@ -1,10 +1,10 @@
 // Boond links. The web client is served by the same self-hosted server as the
-// API, so anything that used to point at app.raindrop.io now points at the
-// configured server. Accessors are getters because the server URL is only known
-// after configureServer() runs (first launch / settings).
+// API, so anything that used to point at app.raindrop.io points at the configured
+// server. Accessors are getters because the server URL is only known after
+// configureServer() runs (first launch / settings).
 import { APP_BASE_URL } from 'data/constants/app'
 
-const repo = 'https://github.com/Boond-Dev/android'
+export const repo = 'https://github.com/Boond-Dev/android'
 const server = (path = '') => `${APP_BASE_URL}${path}`
 
 export const links = {
@@ -24,17 +24,18 @@ export const links = {
     },
     help: {
         contact: repo + '/issues',
-        terms: repo,
-        privacy: repo,
-        shareExtension: repo,
-        index: repo,
-        desktopApp: repo,
+        // resolved files, not the bare repository: the policy lives in PRIVACY.md
+        terms: repo + '/blob/main/PRIVACY.md',
+        privacy: repo + '/blob/main/PRIVACY.md',
+        shareExtension: repo + '/blob/main/START_HERE.md',
+        index: repo + '/blob/main/README.md',
+        desktopApp: repo + '/releases',
         get import() { return server('/settings/import') },
-        search: repo,
+        search: repo + '/blob/main/README.md',
         highlights: {
-            index: repo,
-            add_mobile: repo
+            index: repo + '/blob/main/README.md',
+            add_mobile: repo + '/blob/main/README.md'
         }
     },
-    blog: repo
+    blog: repo + '/releases'
 }

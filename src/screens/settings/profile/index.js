@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
@@ -7,6 +7,7 @@ import { save, avatarUpload, sendEmailConfirm } from 'data/actions/user'
 import { launchImageLibrary } from 'react-native-image-picker'
 
 import { ScrollForm, Form, FormSection, Input, InputPassword } from 'co/form'
+import Toggle from 'co/form/toggle'
 import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
@@ -24,10 +25,51 @@ function SettingsProfile({ navigation }) {
 	const [email, setEmail] = useState(user.email || '')
 	const [password, setPassword] = useState('')
 	const [newPassword, setNewPassword] = useState('')
+	const [confirmPassword, setConfirmPassword] = useState('')
+	const [showPasswords, setShowPasswords] = useState(false)
 	const [saving, setSaving] = useState(false)
+	const [hydrated, setHydrated] = useState(false)
+
+	//the user can arrive after the screen mounts (cold start on a cached session)
+	useEffect(()=>{
+		if (hydrated || !user._id)
+			return
+
+		const frame = requestAnimationFrame(()=>{
+			setFullName(user.fullName || '')
+			setName(user.name || '')
+			setEmail(user.email || '')
+			setHydrated(true)
+		})
+		return ()=>cancelAnimationFrame(frame)
+	}, [user._id, user.fullName, user.name, user.email, hydrated])
+
+	const dirty =
+		fullName != (user.fullName || '') ||
+		name != (user.name || '') ||
+		email != (user.email || '') ||
+		!!password ||
+		!!newPassword ||
+		!!confirmPassword
+
+	//do not lose edits on a back gesture
+	useEffect(()=>{
+		const unsubscribe = navigation.addListener('beforeRemove', event=>{
+			if (!dirty || saving)
+				return
+
+			event.preventDefault()
+			Alert.alert(t.s('boondUnsavedChanges'), '', [
+				{ text: t.s('boondKeepEditing'), style: 'cancel' },
+				{ text: t.s('boondDiscard'), style: 'destructive', onPress: ()=>navigation.dispatch(event.data.action) }
+			])
+		})
+
+		return unsubscribe
+	}, [navigation, dirty, saving])
 
 	const onError = error=>
-		Alert.alert(t.s('error'), error?.message || 'Something went wrong')
+		Alert.alert(t.s('error'), error?.message || t.s('somethingWentWrong'))
 
 	const onAvatar = async ()=>{
 		try{
@@ -48,16 +90,22 @@ function SettingsProfile({ navigation }) {
 
 	const onConfirmEmail = ()=>
 		dispatch(sendEmailConfirm(
-			()=>Alert.alert(t.s('account'), t.s('confirmEmailSent') || 'Confirmation email sent'),
+			()=>Alert.alert(t.s('account'), t.s('confirmEmailSent') || t.s('boondConfirmEmail')),
 			onError))
 
 	const onSave = ()=>{
 		if (saving)
 			return
 
+		if (newPassword && newPassword != confirmPassword) {
+			Alert.alert(t.s('error'), t.s('boondPasswordsDontMatch'))
+			return
+		}
+
 		const set = {}
 
-		if (fullName && fullName != user.fullName)
+		//an empty full name is meaningful: it means "clear it"
+		if (fullName != (user.fullName || ''))
 			set.fullName = fullName
 
 		if (name && name != user.name)
@@ -79,7 +127,7 @@ function SettingsProfile({ navigation }) {
 		}
 
 		if ((set.email || set.newpassword) && !password){
-			Alert.alert(t.s('error'), 'Enter your current password to change your email or password')
+			Alert.alert(t.s('error'), t.s('currentPassword'))
 			return
 		}
 
@@ -96,7 +144,7 @@ function SettingsProfile({ navigation }) {
 					last
 					icon={<Avatar {...user} />}
 					label={user.fullName || user.name || t.s('account')}
-					subLabel={t.s('change') || 'Change'}
+					subLabel={t.s('change')}
 					onPress={onAvatar} />
 			</Form>
 
@@ -104,16 +152,18 @@ function SettingsProfile({ navigation }) {
 			<Form>
 				<Input
 					value={fullName}
-					placeholder='Full name'
+					placeholder={t.s('boondFullName')}
 					returnKeyType='done'
+					accessibilityLabel={t.s('boondFullName')}
 					onChangeText={setFullName} />
 
 				<Input
 					value={name}
-					placeholder='Username'
+					placeholder={t.s('username')}
 					autoCapitalize='none'
 					autoCorrect={false}
 					returnKeyType='done'
+					accessibilityLabel={t.s('username')}
 					onChangeText={setName} />
 
 				<Input
@@ -126,6 +176,7 @@ function SettingsProfile({ navigation }) {
 					autoComplete='email'
 					importantForAutofill='yes'
 					returnKeyType='done'
+					accessibilityLabel={t.s('email')}
 					onChangeText={setEmail} />
 			</Form>
 
@@ -134,7 +185,7 @@ function SettingsProfile({ navigation }) {
 					<Goto
 						last
 						icon='mail'
-						label={t.s('confirmEmail') || 'Confirm email'}
+						label={t.s('boondConfirmEmail')}
 						onPress={onConfirmEmail} />
 				</Form>
 			)}
@@ -143,41 +194,65 @@ function SettingsProfile({ navigation }) {
 			<Form>
 				<InputPassword
 					value={password}
-					placeholder={t.s('currentPassword') || 'Current password'}
+					placeholder={t.s('currentPassword')}
+					secureTextEntry={!showPasswords}
 					textContentType='password'
 					autoComplete='current-password'
 					importantForAutofill='yes'
 					returnKeyType='next'
+					accessibilityLabel={t.s('currentPassword')}
 					onChangeText={setPassword} />
 
 				<InputPassword
-					last
 					value={newPassword}
-					placeholder={t.s('newPassword') || 'New password'}
+					placeholder={t.s('newPassword')}
+					secureTextEntry={!showPasswords}
+					textContentType='newPassword'
+					autoComplete='new-password'
+					importantForAutofill='yes'
+					returnKeyType='next'
+					accessibilityLabel={t.s('newPassword')}
+					onChangeText={setNewPassword} />
+
+				<InputPassword
+					last
+					value={confirmPassword}
+					placeholder={t.s('boondConfirmPassword')}
+					secureTextEntry={!showPasswords}
 					textContentType='newPassword'
 					autoComplete='new-password'
 					importantForAutofill='yes'
 					returnKeyType='done'
-					onChangeText={setNewPassword} />
+					accessibilityLabel={t.s('boondConfirmPassword')}
+					onChangeText={setConfirmPassword} />
 			</Form>
 
-			<FormSection><SectionText>Security</SectionText></FormSection>
+			<Form>
+				<Toggle
+					last
+					value={showPasswords}
+					label={showPasswords ? t.s('boondHidePassword') : t.s('boondShowPassword')}
+					onChange={setShowPasswords} />
+			</Form>
+
+			<FormSection><SectionText>{t.s('boondSecurity')}</SectionText></FormSection>
 			<Form>
 				<Goto
 					last
 					icon={user?.tfa?.enabled ? 'shield-check' : 'shield'}
 					color={user?.tfa?.enabled ? 'green' : undefined}
-					label='Two-factor authentication'
-					subLabel={user?.tfa?.enabled ? 'Enabled' : 'Disabled'}
+					label={t.s('boondTwoFactor')}
+					subLabel={user?.tfa?.enabled ? t.s('boondEnabled') : t.s('boondDisabled')}
 					onPress={()=>navigation.navigate('settings/profile/tfa')} />
 			</Form>
+
 			<Form>
 				<Goto
 					last
 					icon='delete-bin'
 					color='danger'
-					label={t.s('deleteAccount') || 'Delete account'}
-					subLabel='Removes the account and all its bookmarks from the server'
+					label={t.s('boondDeleteAccount')}
+					subLabel={t.s('boondDeleteAccountHint')}
 					onPress={()=>navigation.navigate('settings/profile/delete')} />
 			</Form>
 
@@ -186,7 +261,7 @@ function SettingsProfile({ navigation }) {
 					bold
 					background='color.accent'
 					disabled={saving}
-					title={t.s('save')}
+					title={saving ? t.s('boondWorking') : t.s('save')}
 					onPress={onSave} />
 			</Buttons>
 		</ScrollForm>

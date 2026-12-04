@@ -9,6 +9,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.webkit.CookieManager
 import com.facebook.react.bridge.Promise
@@ -42,6 +43,10 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
             val packageName: String = this.context.packageName
             val info: PackageInfo = packageManager.getPackageInfo(packageName, 0)
             constants["appVersion"] = info.versionName ?: "0.0.0"
+            constants["appVersionCode"] = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                info.longVersionCode
+            else
+                @Suppress("DEPRECATION") info.versionCode.toLong()
         } catch (e: Exception) {
         }
 
@@ -55,6 +60,19 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
             CookieManager.getInstance().removeAllCookies { cleared -> promise.resolve(cleared) }
         } catch (e: Exception) {
             promise.reject("error", e)
+        }
+    }
+
+    /** Reads text from the clipboard, for the "paste address" shortcut. */
+    @ReactMethod
+    fun readClipboard(promise: Promise) {
+        try {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = clipboard.primaryClip
+            val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString() else null
+            promise.resolve(text ?: "")
+        } catch (e: Exception) {
+            promise.resolve("")
         }
     }
 

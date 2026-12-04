@@ -1,0 +1,1 @@
+Translated app screens, easier server setup with paste and recent servers, pull-to-refresh backups with progress and undo, cancellable imports, password visibility, richer About, and letter-tile covers.

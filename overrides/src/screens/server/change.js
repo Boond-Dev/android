@@ -16,7 +16,7 @@ export default function ServerChange({ navigation }) {
 			navigation.goBack()
 	}, [switchServer, navigation])
 
-	return <ServerSetup mode='change' current={current} onSubmit={onSubmit} />
+	return <ServerSetup mode='change' current={current} initial={current} onSubmit={onSubmit} />
 }
 
 ServerChange.options = {

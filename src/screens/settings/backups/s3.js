@@ -91,7 +91,7 @@ export default function SettingsBackupsS3() {
 			})
 			apply(json.destination)
 			if (!quiet)
-				Alert.alert('', 'S3 destination saved')
+				Alert.alert('', t.s('saved'))
 			return true
 		}catch(error){
 			onError(error)
@@ -124,7 +124,7 @@ export default function SettingsBackupsS3() {
 		setBusy(true)
 		try{
 			await request('user/backup_destination/test', { method: 'POST' })
-			Alert.alert('', 'Connection works')
+			Alert.alert('', t.s('boondConnected'))
 		}catch(error){
 			onError(error)
 		}finally{
@@ -133,14 +133,14 @@ export default function SettingsBackupsS3() {
 	}
 
 	const onRemove = ()=>{
-		Alert.alert('Remove S3 destination?', '', [
+		Alert.alert(t.s('remove'), '', [
 			{ text: t.s('cancel'), style: 'cancel' },
 			{ text: t.s('remove'), style: 'destructive', onPress: async ()=>{
 				setBusy(true)
 				try{
 					await request('user/backup_destination', { method: 'DELETE' })
 					await load()
-					Alert.alert('', 'S3 destination removed')
+					Alert.alert('', t.s('removeSuccess'))
 				}catch(error){
 					onError(error)
 				}finally{
@@ -156,10 +156,10 @@ export default function SettingsBackupsS3() {
 				{loadError ? (
 					<>
 						<Form>
-							<Goto last icon='error-warning' color='danger' label='Couldn’t load the S3 destination' subLabel={loadError} onPress={load} />
+							<Goto last icon='error-warning' color='danger' label={t.s('boondS3Destination')} subLabel={loadError} onPress={load} />
 						</Form>
 						<Buttons vertical>
-							<Button title='Try again' onPress={load} />
+							<Button title={t.s('retry') || t.s('refresh')} onPress={load} />
 						</Buttons>
 					</>
 				) : (
@@ -172,14 +172,14 @@ export default function SettingsBackupsS3() {
 		return (
 			<ScrollForm>
 				<FormSection>
-					<SectionText>The server provides a shared S3 destination. Add your own below to override it.</SectionText>
+					<SectionText>{t.s('boondSharedByServer')}</SectionText>
 				</FormSection>
 
 				<Form>
-					<Goto last icon='file-cloud' color='green' label='Shared by the server' subLabel='Active' />
+					<Goto last icon='file-cloud' color='green' label={t.s('boondSharedByServer')} subLabel={t.s('boondEnabled')} />
 				</Form>
 
-				<FormSection><SectionText>Your own destination</SectionText></FormSection>
+				<FormSection><SectionText>{t.s('boondS3Destination')}</SectionText></FormSection>
 				<Form>
 					<Input value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
 					<Input value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
@@ -190,14 +190,14 @@ export default function SettingsBackupsS3() {
 				</Form>
 
 				<Buttons vertical>
-					<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
+					<Button bold background='color.accent' disabled={busy} title={t.s('save')} onPress={onSave} />
 				</Buttons>
 			</ScrollForm>
 		)
 
 	return (
 		<ScrollForm>
-			<FormSection><SectionText>S3 destination</SectionText></FormSection>
+			<FormSection><SectionText>{t.s('boondS3Destination')}</SectionText></FormSection>
 
 			{destination.configured && (
 				<Form>
@@ -205,7 +205,7 @@ export default function SettingsBackupsS3() {
 						last
 						icon='file-cloud'
 						color={destination.lastTestOk === false ? 'danger' : 'green'}
-						label={destination.lastTestOk === false ? 'Last test failed' : (destination.lastTestOk ? 'Working' : 'Not tested yet')}
+						label={destination.lastTestOk === false ? t.s('error') : (destination.lastTestOk ? t.s('boondConnected') : t.s('boondNotConfigured'))}
 						subLabel={destination.lastTestError || ''} />
 				</Form>
 			)}
@@ -242,7 +242,7 @@ export default function SettingsBackupsS3() {
 				<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
 				<Button
 					disabled={busy || (!destination.configured && !dirty)}
-					title={dirty ? 'Save and test' : 'Test connection'}
+					title={dirty ? `${t.s('save')} + ${t.s('boondConnected')}` : t.s('boondConnected')}
 					onPress={onTest} />
 				{destination.configured && (
 					<Button disabled={busy} title='Remove destination' onPress={onRemove} />

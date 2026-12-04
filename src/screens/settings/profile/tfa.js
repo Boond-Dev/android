@@ -56,7 +56,7 @@ function SettingsProfileTfa({ navigation }) {
 		dispatch(tfaRevoke({ code: code.trim() }, ()=>{
 			setBusy(false)
 			setCode('')
-			Alert.alert('Two-factor authentication disabled')
+			Alert.alert(t.s('boondTwoFactor'), t.s('boondDisabled'))
 		}, error=>{
 			setBusy(false)
 			onError(error)
@@ -68,7 +68,7 @@ function SettingsProfileTfa({ navigation }) {
 	if (setup)
 		return (
 			<ScrollForm>
-				<FormSection><SectionText>Scan the QR code with your authenticator app</SectionText></FormSection>
+				<FormSection><SectionText>{t.s('boondScanQr')}</SectionText></FormSection>
 
 				{!!setup.qrCode && (
 					<View style={styles.qr}>
@@ -79,18 +79,18 @@ function SettingsProfileTfa({ navigation }) {
 				<Form>
 					<Goto
 						icon='key'
-						label='Secret'
+						label={t.s('boondSecret')}
 						subLabel={setup.secret}
-						onPress={()=>copyText(setup.secret).then(()=>Alert.alert('', 'Secret copied'))} />
+						onPress={()=>copyText(setup.secret).then(()=>Alert.alert('', t.s('copy') || t.s('boondSecret')))} />
 
 					<Goto
 						last
 						icon='external-link'
-						label='Open in authenticator app'
-						onPress={()=>Linking.openURL(otpauth).catch(()=>Alert.alert('', 'No authenticator app found'))} />
+						label={t.s('boondOpenAuthenticator')}
+						onPress={()=>Linking.openURL(otpauth).catch(()=>Alert.alert(t.s('error'), t.s('boondOpenAuthenticator')))} />
 				</Form>
 
-				<FormSection><SectionText>Enter the 6-digit code to confirm</SectionText></FormSection>
+				<FormSection><SectionText>{t.s('boondEnterCode')}</SectionText></FormSection>
 				<Form>
 					<Input
 						last
@@ -103,7 +103,7 @@ function SettingsProfileTfa({ navigation }) {
 				</Form>
 
 				<Buttons vertical>
-					<Button bold background='color.accent' disabled={busy || code.length < 6} title='Enable' onPress={onVerify} />
+					<Button bold background='color.accent' disabled={busy || code.length < 6} title={t.s('boondEnable')} onPress={onVerify} />
 					<Button title={t.s('cancel')} onPress={()=>{ setSetup(null); setCode('') }} />
 				</Buttons>
 			</ScrollForm>
@@ -116,13 +116,13 @@ function SettingsProfileTfa({ navigation }) {
 					last
 					icon={enabled ? 'shield-check' : 'shield'}
 					color={enabled ? 'green' : undefined}
-					label='Two-factor authentication'
-					subLabel={enabled ? 'Enabled' : 'Disabled'} />
+					label={t.s('boondTwoFactor')}
+					subLabel={enabled ? t.s('boondEnabled') : t.s('boondDisabled')} />
 			</Form>
 
 			{enabled ? (
 				<>
-					<FormSection><SectionText>Enter a current code, or one of your recovery codes, to disable</SectionText></FormSection>
+					<FormSection><SectionText>{t.s('boondDisableHint')}</SectionText></FormSection>
 					<Form>
 						<Input
 							last
@@ -139,7 +139,7 @@ function SettingsProfileTfa({ navigation }) {
 							bold
 							background='color.danger'
 							disabled={busy || code.trim().length < 6}
-							title='Disable'
+							title={t.s('boondDisable')}
 							onPress={onDisable} />
 					</Buttons>
 				</>
@@ -154,7 +154,7 @@ function SettingsProfileTfa({ navigation }) {
 							bold
 							background='color.accent'
 							disabled={busy}
-							title='Enable two-factor authentication'
+							title={t.s('boondEnable2fa')}
 							onPress={onStart} />
 					</Buttons>
 				</>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
 })
 
 SettingsProfileTfa.options = {
-	title: 'Two-factor authentication'
+	title: t.s('boondTwoFactor')
 }
 
 export default SettingsProfileTfa

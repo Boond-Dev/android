@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from 'styled-components/native'
+import t from 't'
 
 import Icon from 'co/icon'
-import { checkServer, normalizeServerUrl, serverLabel } from 'local/server'
+import { checkServer, getRecentServers, normalizeServerUrl, serverLabel } from 'local/server'
+import { readClipboard } from 'modules/native'
 
 const REPO = 'https://github.com/Boond-Dev/boond'
 const flexOne = { flex: 1 }
@@ -36,6 +38,12 @@ export default function ServerSetup({
 	const [problem, setProblem] = useState(null) // { message, retryable }
 	const [serverVersion, setServerVersion] = useState('')
 
+	const recents = useMemo(()=>{
+		if (!change)
+			return []
+		return getRecentServers().filter(url=>url != current)
+	}, [change, current])
+
 	const busy = phase == 'checking' || phase == 'ok' || phase == 'saving'
 	const insecure = /^http:\/\//i.test(value.trim())
 
@@ -46,7 +54,7 @@ export default function ServerSetup({
 		} catch (e) {
 			if (mounted.current) {
 				setPhase('error')
-				setProblem({ message: e.message || 'Something went wrong. Try again.' })
+				setProblem({ message: e.message || t.s('error') })
 			}
 		}
 	}, [onSubmit])
@@ -54,11 +62,11 @@ export default function ServerSetup({
 	const confirmChange = useCallback(()=>
 		new Promise(resolve=>{
 			Alert.alert(
-				'Switch server?',
-				'You will be signed out of the current server and bookmarks cached on this device will be removed. Nothing is deleted from either server.',
+				t.s('boondSwitchConfirmTitle'),
+				t.s('boondSwitchConfirmBody'),
 				[
-					{ text: 'Cancel', style: 'cancel', onPress: ()=>resolve(false) },
-					{ text: 'Switch', style: 'destructive', onPress: ()=>resolve(true) }
+					{ text: t.s('cancel'), style: 'cancel', onPress: ()=>resolve(false) },
+					{ text: t.s('boondSwitch'), style: 'destructive', onPress: ()=>resolve(true) }
 				],
 				{ cancelable: true, onDismiss: ()=>resolve(false) }
 			)
@@ -92,10 +100,21 @@ export default function ServerSetup({
 			}
 			setPhase('ok')
 			if (res.version) setServerVersion(res.version)
-			if (!mounted.current) return
 		}
 		save(url)
 	}, [busy, value, current, change, confirmChange, save])
+
+	const onPaste = useCallback(async ()=>{
+		try {
+			const text = await readClipboard()
+			const url = String(text || '').trim()
+			if (!url)
+				return
+			setValue(url)
+			setPhase('idle')
+			setProblem(null)
+		} catch (e) {}
+	}, [])
 
 	const onChange = useCallback(text=>{
 		setValue(text)
@@ -118,10 +137,10 @@ export default function ServerSetup({
 		ok: theme.color.green
 	}
 
-	let label = change ? 'Switch server' : 'Connect'
-	if (phase == 'checking') label = 'Checking server…'
-	if (phase == 'ok') label = 'Connected'
-	if (phase == 'saving') label = change ? 'Switching…' : 'Connecting…'
+	let label = change ? t.s('boondSwitchServer') : t.s('boondConnect')
+	if (phase == 'checking') label = t.s('boondChecking')
+	if (phase == 'ok') label = t.s('boondConnected')
+	if (phase == 'saving') label = change ? t.s('boondSwitching') : t.s('boondConnecting')
 
 	const borderColor = phase == 'error' ? c.danger : phase == 'ok' ? c.ok : c.border
 
@@ -138,20 +157,27 @@ export default function ServerSetup({
 					<View style={[styles.currentCard, { backgroundColor: c.card }]}>
 						<Icon name='server' color='accent' size={22} />
 						<View style={styles.currentText}>
-							<Text style={[styles.currentLabel, { color: c.muted }]}>Current server</Text>
+							<Text style={[styles.currentLabel, { color: c.muted }]}>{t.s('boondCurrentServer')}</Text>
 							<Text style={[styles.currentValue, { color: c.text }]} numberOfLines={1}>{serverLabel(current)}</Text>
 						</View>
 					</View>
 				) : (
 					<View style={styles.hero}>
-						<Image source={require('screens/auth/home/assets/logoBig.png')} style={styles.logo} resizeMode='contain' fadeDuration={0} />
-						<Text style={[styles.title, { color: c.text }]}>Welcome to Boond</Text>
-						<Text style={[styles.subtitle, { color: c.muted }]}>Your bookmarks, on your own server.{'\n'}Enter its address to get started.</Text>
+						<Image
+							source={require('screens/auth/home/assets/logoBig.png')}
+							style={styles.logo}
+							resizeMode='contain'
+							fadeDuration={0}
+							accessible
+							accessibilityRole='image'
+							accessibilityLabel='Boond' />
+						<Text style={[styles.title, { color: c.text }]}>{t.s('boondWelcome')}</Text>
+						<Text style={[styles.subtitle, { color: c.muted }]}>{t.s('boondWelcomeBody')}</Text>
 					</View>
 				)}
 
 				<View style={styles.form}>
-					<Text style={[styles.label, { color: c.muted }]}>Server address</Text>
+					<Text style={[styles.label, { color: c.muted }]}>{t.s('boondServerAddress')}</Text>
 					<View style={[styles.inputWrap, { backgroundColor: c.card, borderColor }]}>
 						<Icon name='global' color={phase == 'error' ? 'danger' : phase == 'ok' ? 'green' : 'text.secondary'} size={20} />
 						<TextInput
@@ -172,8 +198,19 @@ export default function ServerSetup({
 							keyboardAppearance={theme.dark ? 'dark' : 'default'}
 							underlineColorAndroid='transparent'
 							disableFullscreenUI
+							accessibilityLabel={t.s('boondServerAddress')}
 							style={[styles.input, { color: c.text }]}
 						/>
+
+						<TouchableOpacity
+							onPress={onPaste}
+							disabled={busy}
+							hitSlop={10}
+							accessibilityRole='button'
+							accessibilityLabel={t.s('boondPasteHint')}
+							style={styles.paste}>
+							<Text style={[styles.pasteText, { color: c.accent }]}>{t.s('boondPaste')}</Text>
+						</TouchableOpacity>
 					</View>
 
 					{problem ? (
@@ -184,11 +221,11 @@ export default function ServerSetup({
 					) : insecure ? (
 						<View style={styles.messageRow}>
 							<Icon name='error-warning' variant='fill' color='warning' size={16} />
-							<Text style={[styles.message, { color: c.muted }]}>http:// is not encrypted. Only use it on a network you trust.</Text>
+							<Text style={[styles.message, { color: c.muted }]}>{t.s('boondInsecure')}</Text>
 						</View>
 					) : (
 						<Text style={[styles.help, { color: c.faint }]}>
-							{serverVersion ? `Boond ${serverVersion}` : 'The address you use to open Boond in a browser.'}
+							{serverVersion ? `Boond ${serverVersion}` : t.s('boondAddressHelp')}
 						</Text>
 					)}
 
@@ -196,6 +233,9 @@ export default function ServerSetup({
 						activeOpacity={0.85}
 						disabled={busy}
 						onPress={()=>onContinue()}
+						accessibilityRole='button'
+						accessibilityState={{ disabled: busy, busy }}
+						accessibilityLabel={label}
 						style={[styles.button, { backgroundColor: phase == 'ok' ? c.ok : c.accent }]}>
 						{phase == 'checking' || phase == 'saving' ? <ActivityIndicator color={c.onAccent} style={styles.spinner} /> : null}
 						{phase == 'ok' ? <Icon name='check' color='background.regular' size={20} /> : null}
@@ -203,16 +243,37 @@ export default function ServerSetup({
 					</TouchableOpacity>
 
 					{problem?.retryable ? (
-						<TouchableOpacity onPress={()=>onContinue(true)} style={styles.link}>
-							<Text style={[styles.linkText, { color: c.accent }]}>Use this address anyway</Text>
+						<TouchableOpacity
+							onPress={()=>onContinue(true)}
+							style={styles.link}
+							accessibilityRole='button'
+							accessibilityLabel={t.s('boondUseAnyway')}>
+							<Text style={[styles.linkText, { color: c.accent }]}>{t.s('boondUseAnyway')}</Text>
 						</TouchableOpacity>
+					) : null}
+
+					{change && recents.length ? (
+						<View style={styles.recents}>
+							<Text style={[styles.label, { color: c.muted, marginBottom: 6 }]}>{t.s('boondRecentServers')}</Text>
+							{recents.slice(0, 3).map(url=>(
+								<TouchableOpacity
+									key={url}
+									onPress={()=>{ setValue(url); setPhase('idle'); setProblem(null) }}
+									style={styles.recentRow}
+									accessibilityRole='button'
+									accessibilityLabel={url}>
+									<Icon name='server' color='text.secondary' size={16} />
+									<Text style={[styles.recentText, { color: c.text }]} numberOfLines={1}>{serverLabel(url)}</Text>
+								</TouchableOpacity>
+							))}
+						</View>
 					) : null}
 
 					{change ? (
 						<View style={[styles.notice, { borderColor: c.border }]}>
 							<Icon name='information' color='text.secondary' size={18} />
 							<Text style={[styles.noticeText, { color: c.muted }]}>
-								Switching servers signs you out and removes bookmarks cached on this device. Nothing is deleted from either server.
+								{t.s('boondSwitchConfirmBody')}
 							</Text>
 						</View>
 					) : null}
@@ -220,9 +281,13 @@ export default function ServerSetup({
 
 				{!change ? (
 					<View style={styles.footer}>
-						<Text style={[styles.footnote, { color: c.faint }]}>The address is stored only on this device.</Text>
-						<TouchableOpacity onPress={()=>Linking.openURL(REPO)} hitSlop={8}>
-							<Text style={[styles.linkText, { color: c.accent }]}>Don’t have a server? Set one up</Text>
+						<Text style={[styles.footnote, { color: c.faint }]}>{t.s('boondStoredLocally')}</Text>
+						<TouchableOpacity
+							onPress={()=>Linking.openURL(REPO)}
+							hitSlop={8}
+							accessibilityRole='link'
+							accessibilityLabel={t.s('boondNoServer')}>
+							<Text style={[styles.linkText, { color: c.accent }]}>{t.s('boondNoServer')}</Text>
 						</TouchableOpacity>
 					</View>
 				) : null}
@@ -247,6 +312,8 @@ const styles = StyleSheet.create({
 	label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8, marginLeft: 2 },
 	inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 14, paddingLeft: 14, paddingRight: 8 },
 	input: { flex: 1, fontSize: 17, paddingVertical: 14, paddingLeft: 8, textAlignVertical: 'center' },
+	paste: { paddingHorizontal: 10, paddingVertical: 8 },
+	pasteText: { fontSize: 14, fontWeight: '600' },
 	help: { fontSize: 13, marginTop: 10, marginLeft: 2 },
 	messageRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 10, marginLeft: 2 },
 	message: { flex: 1, fontSize: 13, lineHeight: 18, marginLeft: 4, marginTop: 1 },
@@ -256,6 +323,10 @@ const styles = StyleSheet.create({
 	spinner: { marginRight: 10 },
 	link: { alignSelf: 'center', paddingVertical: 14 },
 	linkText: { fontSize: 14, fontWeight: '600' },
+
+	recents: { marginTop: 22 },
+	recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+	recentText: { flex: 1, marginLeft: 8, fontSize: 15 },
 
 	notice: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 12, marginTop: 22 },
 	noticeText: { flex: 1, fontSize: 13, lineHeight: 19, marginLeft: 8 },

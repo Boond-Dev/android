@@ -6,7 +6,7 @@ function ExtensionAuth({ navigation }) {
     return (
         <Wrap>
             <Message>
-                {t.s('startToSave')}
+                {t.s('boondSignInFirst')}
             </Message>
             
             <Button 

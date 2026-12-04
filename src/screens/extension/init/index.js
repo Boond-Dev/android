@@ -60,6 +60,7 @@ function ExtensionInit({ navigation }) {
         //create or edit
         navigation.replace('create', {
             ...data,
+            feedback: true,
             values: (data.values||[]).map(val=>({
                 ...val,
                 collectionId

@@ -73,9 +73,7 @@ function SettingsProfileDelete({ navigation }) {
 			<FormSection><SectionText>{t.s('deleteAccount') || 'Delete account'}</SectionText></FormSection>
 
 			<Text style={styles.warning}>
-				This removes {user.email || 'your account'} and every bookmark, collection and file
-				on the server. The server schedules the data for deletion; it cannot be undone and
-				other devices are signed out.
+				{t.s('boondDeleteWarning').replace('{email}', user.email || user.name || '')}
 			</Text>
 
 			<Form>
@@ -91,14 +89,14 @@ function SettingsProfileDelete({ navigation }) {
 					<Input
 						last
 						value={code}
-						placeholder='Two-factor code'
+						placeholder={t.s('boondTwoFactor')}
 						keyboardType='number-pad'
 						autoComplete='one-time-code'
 						onChangeText={setCode} />
 				) : null}
 			</Form>
 
-			<FormSection><SectionText>Type DELETE to confirm</SectionText></FormSection>
+			<FormSection><SectionText>{t.s('boondTypeDelete')}</SectionText></FormSection>
 			<Form>
 				<Input
 					last
@@ -116,7 +114,7 @@ function SettingsProfileDelete({ navigation }) {
 					bold
 					background='color.danger'
 					disabled={!ready || busy}
-					title={busy ? 'Deleting…' : (t.s('deleteAccount') || 'Delete account')}
+					title={busy ? t.s('boondDeleting') : t.s('boondDeleteAccount')}
 					onPress={onDelete} />
 				<Button
 					title={t.s('cancel')}
@@ -132,7 +130,7 @@ const styles = StyleSheet.create({
 })
 
 SettingsProfileDelete.options = {
-	title: 'Delete account'
+	title: t.s('boondDeleteAccount')
 }
 
 export default SettingsProfileDelete

@@ -38,6 +38,7 @@ export async function raw(path, options = {}) {
 	const {
 		timeout = API_TIMEOUT,
 		retries = RETRIES,
+		signal: externalSignal,
 		...init
 	} = options
 
@@ -47,6 +48,15 @@ export async function raw(path, options = {}) {
 	for (let attempt = 0; attempt <= retries; attempt++) {
 		const abort = new AbortController()
 		const timer = setTimeout(()=>abort.abort(), timeout)
+
+		//an outside signal (import cancel) aborts the request too
+		const cancel = ()=>{ try { abort.abort() } catch (e) {} }
+		if (externalSignal) {
+			if (externalSignal.aborted)
+				cancel()
+			else
+				externalSignal.addEventListener('abort', cancel)
+		}
 
 		try {
 			return await fetch(url, {
@@ -59,12 +69,17 @@ export async function raw(path, options = {}) {
 			lastError = error
 			//a timeout or an explicit abort is not retried: the network is there,
 			//the server is not answering
-			if (abort.signal.aborted)
+			if (abort.signal.aborted) {
+				if (externalSignal && externalSignal.aborted)
+					throw new RequestError('cancelled', 0)
 				throw new RequestError(describe(error, true), 408)
+			}
 			if (attempt < retries)
 				await sleep(RETRY_DELAY * (attempt + 1))
 		} finally {
 			clearTimeout(timer)
+			if (externalSignal)
+				externalSignal.removeEventListener('abort', cancel)
 		}
 	}
 
