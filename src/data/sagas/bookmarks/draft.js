@@ -2,6 +2,8 @@ import { call, put, takeEvery, select } from 'redux-saga/effects'
 import Api from '../../modules/api'
 import _ from 'lodash'
 
+import { safePageMeta } from '../../modules/pageMeta'
+
 import {
 	BOOKMARK_UPDATE_REQ, BOOKMARK_CREATE_REQ, BOOKMARK_UPDATE_SUCCESS,
 	BOOKMARK_DRAFT_LOAD_REQ, BOOKMARK_DRAFT_LOAD_SUCCESS, BOOKMARK_DRAFT_LOAD_ERROR,
@@ -147,30 +149,49 @@ function* enrichCreated({ draft, item, overrideEmpty }) {
 	if (!draft) return
 
 	try{
-		const parse = yield call(Api.get, 'import/url/parse?url='+encodeURIComponent(draft))
-		if (parse.error) return
+		//already complete: the create path fetched it
+		if (item.title && item.excerpt)
+			return
+
+		// Read the page on the phone: the server's parse endpoint only echoes the URL.
+		const meta = yield call(safePageMeta, draft)
+
+		let parsed = meta
+		if (!parsed || (!parsed.title && !parsed.excerpt && !parsed.cover)) {
+			const res = yield call(Api.get, 'import/url/parse?url='+encodeURIComponent(draft))
+			if (res.error) return
+
+			parsed = {
+				title: res.item.title,
+				excerpt: res.item.excerpt,
+				cover: (res.item.media && res.item.media[0] && res.item.media[0].link) || '',
+				media: res.item.media || [],
+				type: res.item.type
+			}
+		}
 
 		let changed = {}
 
 		//set title
-		if (parse.item.title && !item.title && overrideEmpty)
-			changed.title = parse.item.title
+		if (parsed.title && !item.title && overrideEmpty)
+			changed.title = parsed.title
 
 		//set excerpt
-		if (parse.item.excerpt && !item.excerpt && overrideEmpty)
-			changed.excerpt = parse.item.excerpt
+		if (parsed.excerpt && !item.excerpt && overrideEmpty)
+			changed.excerpt = parsed.excerpt
 
 		//set cover/media
-		if (parse.item.media && parse.item.media.length){
+		if (parsed.media && parsed.media.length){
 			if (!item.media || !item.media.length)
-				changed.media = parse.item.media
+				changed.media = parsed.media
 
-			if (!item.cover)
-				changed.cover = parse.item.media[0].link
+			if (!item.cover && parsed.media[0].link)
+				changed.cover = parsed.media[0].link
 		}
 
-		//set type
-		changed.type = parse.item.type
+		//set type, unless the user already picked one
+		if (parsed.type && !item.type)
+			changed.type = parsed.type
 
 		if (!Object.keys(changed))
 			return

@@ -3,7 +3,6 @@ import { runSaga } from 'redux-saga'
 import { 
 	API_ENDPOINT_URL,
 	APP_BASE_URL,
-	API_RETRIES,
 	API_RETRIES_GET,
 	API_TIMEOUT,
 	API_TIMEOUT_GET

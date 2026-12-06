@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = dirname(here)
 const generated = join(here, '.generated')
 
-const modules = ['serverUrl', 'errors']
+const modules = ['serverUrl', 'errors', 'pageMeta']
 
 let failures = 0
 let passed = 0
@@ -40,6 +40,7 @@ for (const name of modules)
 
 const { compareVersions, isLocalHostname, normalizeServerUrl } = await import(pathToFileURL(join(generated, 'serverUrl.mjs')))
 const { describeApiError, hostMatches } = await import(pathToFileURL(join(generated, 'errors.mjs')))
+const { decodeEntities, metaToFields, parsePageMeta } = await import(pathToFileURL(join(generated, 'pageMeta.mjs')))
 
 console.log('serverUrl')
 
@@ -98,6 +99,70 @@ await check('describeApiError prefers the server message', ()=>{
 	assert.equal(describeApiError({}, 401), 'Your session expired. Sign in again.')
 	assert.equal(describeApiError({}, 502), 'The server had a problem. Try again.')
 	assert.equal(describeApiError(null, 418), 'HTTP 418')
+})
+
+console.log('pageMeta')
+
+await check('reads Open Graph tags', ()=>{
+	const meta = parsePageMeta(`
+		<html><head>
+			<title>Fallback title</title>
+			<meta property="og:title" content="The real &amp; proper title">
+			<meta property="og:description" content="A short summary.">
+			<meta property="og:image" content="https://cdn.example.com/cover.jpg">
+			<meta property="og:type" content="article">
+			<meta property="og:site_name" content="Example">
+			<link rel="canonical" href="https://example.com/canonical">
+		</head><body></body></html>`, 'https://example.com/post')
+
+	assert.equal(meta.title, 'The real & proper title')
+	assert.equal(meta.excerpt, 'A short summary.')
+	assert.equal(meta.cover, 'https://cdn.example.com/cover.jpg')
+	assert.equal(meta.type, 'article')
+	assert.equal(meta.siteName, 'Example')
+	assert.equal(meta.link, 'https://example.com/canonical')
+	assert.deepEqual(meta.media, [{ link: 'https://cdn.example.com/cover.jpg', type: 'image' }])
+})
+
+await check('falls back to <title> and meta description', ()=>{
+	const meta = parsePageMeta('<html><head><title>  Plain   title </title><meta name="description" content="Desc here"></head></html>', 'https://example.com/')
+	assert.equal(meta.title, 'Plain title')
+	assert.equal(meta.excerpt, 'Desc here')
+	assert.equal(meta.type, 'link')
+})
+
+await check('resolves relative images and upgrades same-host http', ()=>{
+	const relative = parsePageMeta('<meta property="og:image" content="/img/a.png">', 'https://example.com/x/y')
+	assert.equal(relative.cover, 'https://example.com/img/a.png')
+
+	const upgraded = parsePageMeta('<meta property="og:image" content="http://example.com/a.png">', 'https://example.com/x')
+	assert.equal(upgraded.cover, 'https://example.com/a.png')
+
+	const dropped = parsePageMeta('<meta property="og:image" content="http://other.example/a.png">', 'https://example.com/x')
+	assert.equal(dropped.cover, '')
+})
+
+await check('ignores markup inside scripts and styles', ()=>{
+	const meta = parsePageMeta('<script>var t = "<title>Not this</title>"</script><style>.x{}</style><title>Real</title>', 'https://example.com/')
+	assert.equal(meta.title, 'Real')
+})
+
+await check('uses JSON-LD when no Open Graph tags exist', ()=>{
+	const meta = parsePageMeta('<script type="application/ld+json">{"@type":"Article","headline":"LD title","description":"LD desc","image":"https://example.com/ld.jpg"}</script>', 'https://example.com/')
+	assert.equal(meta.title, 'LD title')
+	assert.equal(meta.excerpt, 'LD desc')
+	assert.equal(meta.cover, 'https://example.com/ld.jpg')
+})
+
+await check('decodes entities and drops control characters', ()=>{
+	assert.equal(decodeEntities('a &amp; b &#39;c&#39; &mdash; &#x27;d&#x27;'), "a & b 'c' — 'd'")
+	const meta = parsePageMeta('<title>Tab\there</title>', 'https://example.com/')
+	assert.equal(meta.title, 'Tab here')
+})
+
+await check('metaToFields omits empty values', ()=>{
+	assert.deepEqual(metaToFields({ title: 'T', excerpt: '', cover: '', media: [], type: 'link' }), { title: 'T', type: 'link' })
+	assert.deepEqual(metaToFields(null), {})
 })
 
 await rm(generated, { recursive: true, force: true })

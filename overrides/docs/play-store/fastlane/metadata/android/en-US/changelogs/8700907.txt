@@ -1,0 +1,1 @@
+Bookmarks get real titles, descriptions and cover images again: the app now reads the page itself and saves the metadata to your server, so sites reachable only through your phone (VPN included) work too.

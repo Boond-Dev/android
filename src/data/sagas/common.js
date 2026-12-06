@@ -1,7 +1,7 @@
 import { put, takeEvery, select } from 'redux-saga/effects'
 import ApiError from '../modules/error'
 
-import { USER_NOT_AUTHORIZED, USER_LOAD_SUCCESS, USER_UPDATE_SUCCESS } from '../constants/user'
+import { USER_NOT_AUTHORIZED } from '../constants/user'
 import { userStatus } from '../selectors/user'
 
 //Requests

@@ -22,6 +22,15 @@ merge exercise.
 - `scripts/apply-overrides.{sh,ps1}` copy the overlay and then delete the manifest
   entries.
 
+## Page metadata
+
+- `overrides/src/data/modules/pageMeta.js` - fetches the page on the phone and
+  extracts Open Graph / `<title>` / JSON-LD metadata. The server has no HTML parser
+  (`/v1/import/url/parse` echoes the URL), so the app sends title, excerpt, cover,
+  media and type with the bookmark and the server stores them.
+- `overrides/src/data/sagas/bookmarks/{single,draft}.js` - use it when creating,
+  enriching and re-parsing a bookmark, with the server parse as fallback.
+
 ## Native pieces
 
 - `overrides/android/.../NetworkGuard.kt` - app User-Agent (`Boond/<version>`) and the

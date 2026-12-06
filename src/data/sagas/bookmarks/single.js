@@ -22,6 +22,8 @@ import {
 	getMeta
 } from '../../helpers/bookmarks'
 
+import { safePageMeta, metaToFields } from '../../modules/pageMeta'
+
 import { isPro } from '../../selectors/user'
 
 //Requests
@@ -76,15 +78,26 @@ function* createBookmark({obj={}, ignore=false, draft, onSuccess, onFail}) {
 	try{
 		let item = { ...obj }
 
-		//minimum info is already provided, grab all other in background on server
+		// The server cannot read the page - its /import/url/parse answers with a title
+		// built from the URL - so the phone fetches the metadata itself. That also works
+		// for sites the server's network cannot reach but the phone can (VPN, region).
+		// The server stores whatever we send.
+		if (!item.title) {
+			//do not hold the save for more than a few seconds on a slow page
+			const meta = yield call(safePageMeta, item.link, { timeout: 8000 })
+
+			if (meta && (meta.title || meta.excerpt || meta.cover))
+				item = { ...item, ...metaToFields(meta) }
+			else {
+				//last resort: the server's URL-derived title
+				const parsed = yield call(Api.get, 'import/url/parse?url='+encodeURIComponent(item.link))
+				item = { ...item, ...parsed.item }
+			}
+		}
+
+		//a title means the bookmark is worth archiving for the reader as well
 		if (item.title)
 			item.pleaseParse = { weight: 1 }
-		//parse bookmark otherwise
-		else {
-			const parsed = yield call(Api.get, 'import/url/parse?url='+encodeURIComponent(item.link))
-
-			item = { ...item, ...parsed.item }
-		}
 
 		//try to create bookmark on server
 		let res
@@ -318,6 +331,23 @@ function* reparse({_id, ignore=false, onSuccess, onFail}) {
 		const state = yield select()
 		const item = getBookmark(state.bookmarks, _id)
 
+		// Re-read the page on the phone: the server has no parser of its own.
+		const meta = yield call(safePageMeta, item.link)
+
+		if (meta && (meta.title || meta.excerpt || meta.cover)) {
+			yield put({
+				type: BOOKMARK_UPDATE_REQ,
+				_id: item._id,
+				set: {
+					...metaToFields(meta),
+					pleaseParse: { date: new Date() }
+				},
+				onSuccess
+			})
+			return
+		}
+
+		//the phone could not read it either: clear the fields and let the server try
 		yield put({
 			type: BOOKMARK_UPDATE_REQ,
 			_id: item._id,

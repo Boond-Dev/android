@@ -13,6 +13,21 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.7
+
+Bookmarks now come with real metadata again, fetched by the phone.
+
+- The app reads the page itself (Open Graph, `<title>`, description, cover image,
+  JSON-LD) and sends the title, excerpt, cover and media with the bookmark, so the
+  server stores them like any other field. Previously every bookmark got a title
+  derived from the URL and nothing else.
+- Because the fetch happens on the phone, it works for sites that are blocked on
+  the server's network but reachable from your phone - including through a VPN.
+- Share-sheet saves are enriched in the background after they are created.
+- "Re-parse" now actually re-reads the page instead of asking the server, which
+  cannot parse.
+- Falls back to the server's URL-derived title when the phone cannot read the page.
+
 ## 0.9.6
 
 Two follow-ups from the same review, neither visible in the UI:
