@@ -25,6 +25,7 @@ npm-debug.log
 yarn-error.log
 .metro-health-check*
 .tmp/
+tests/.generated/
 
 # Editors
 .idea/

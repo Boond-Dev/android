@@ -7,7 +7,7 @@
 //   npm test        or        node tests/run.mjs
 
 import assert from 'node:assert/strict'
-import { copyFile, mkdir, rm } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -37,6 +37,26 @@ await mkdir(generated, { recursive: true })
 
 for (const name of modules)
 	await copyFile(join(root, 'src', 'data', 'modules', `${name}.js`), join(generated, `${name}.mjs`))
+
+// The API module imports the app constants and two siblings; a copy with those
+// imports made explicit can run under Node with a stubbed fetch.
+async function writeTransformed(source, target, replacements) {
+	let text = await readFile(join(root, source), 'utf8')
+	for (const [from, to] of replacements)
+		text = text.split(from).join(to)
+	await writeFile(join(generated, target), text)
+}
+
+await writeTransformed('src/data/constants/app.js', 'app.mjs', [
+	["from 'data/modules/serverUrl'", "from './serverUrl.mjs'"]
+])
+await copyFile(join(root, 'src', 'data', 'modules', 'error.js'), join(generated, 'error.mjs'))
+await copyFile(join(root, 'src', 'data', 'modules', 'headers.js'), join(generated, 'headers.mjs'))
+await writeTransformed('src/data/modules/api.js', 'api.mjs', [
+	["from '../constants/app'", "from './app.mjs'"],
+	["from './error'", "from './error.mjs'"],
+	["from './headers'", "from './headers.mjs'"]
+])
 
 const { compareVersions, isLocalHostname, normalizeServerUrl } = await import(pathToFileURL(join(generated, 'serverUrl.mjs')))
 const { describeApiError, hostMatches } = await import(pathToFileURL(join(generated, 'errors.mjs')))
@@ -164,6 +184,115 @@ await check('metaToFields omits empty values', ()=>{
 	assert.deepEqual(metaToFields({ title: 'T', excerpt: '', cover: '', media: [], type: 'link' }), { title: 'T', type: 'link' })
 	assert.deepEqual(metaToFields(null), {})
 })
+
+console.log('api')
+
+{
+	const app = await import(pathToFileURL(join(generated, 'app.mjs')))
+	app.configureServer('https://example.test')
+
+	const Api = (await import(pathToFileURL(join(generated, 'api.mjs')))).default
+	const calls = []
+	let behaviour = 'ok-json'
+
+	globalThis.fetch = (url, options = {}) => {
+		calls.push({ url, options })
+
+		const signal = options.signal
+		const aborted = ()=>Object.assign(new Error('Aborted'), { name: 'AbortError' })
+		const answer = (status, contentType, body)=>({
+			status,
+			ok: status >= 200 && status < 300,
+			url,
+			headers: { get: ()=>contentType },
+			text: async ()=>body
+		})
+
+		switch (behaviour) {
+			case 'ok-json':
+				return Promise.resolve(answer(200, 'application/json', JSON.stringify({ result: true, item: { _id: 1 } })))
+			case 'text':
+				return Promise.resolve(answer(200, 'text/plain', 'plain'))
+			case 'no-content':
+				return Promise.resolve(answer(204, '', ''))
+			case 'html':
+				return Promise.resolve(answer(200, 'text/html', '<html></html>'))
+			case 'error':
+				return Promise.resolve(answer(401, 'application/json', JSON.stringify({ result: false, errorMessage: 'Invalid password' })))
+			case 'stall':
+				//headers arrive, the body never does: the timeout has to cover it
+				return new Promise((resolve, reject)=>{
+					if (signal)
+						signal.addEventListener('abort', ()=>reject(aborted()))
+
+					resolve({
+						status: 200,
+						ok: true,
+						url,
+						headers: { get: ()=>'application/json' },
+						text: ()=>new Promise(()=>{})
+					})
+				})
+		}
+
+		return Promise.reject(new Error('unknown behaviour'))
+	}
+
+	await check('a JSON answer is parsed', async ()=>{
+		behaviour = 'ok-json'
+		const json = await Api._get('user')
+		assert.equal(json.item._id, 1)
+	})
+
+	await check('text/plain is returned as text', async ()=>{
+		behaviour = 'text'
+		assert.equal(await Api._get('raw'), 'plain')
+	})
+
+	await check('204 answers with an empty object', async ()=>{
+		behaviour = 'no-content'
+		assert.deepEqual(await Api._get('nothing'), {})
+	})
+
+	await check('HTML where JSON was expected is a readable error', async ()=>{
+		behaviour = 'html'
+		await assert.rejects(()=>Api._get('portal'), /something unexpected/i)
+	})
+
+	await check("the server's own error message is carried through", async ()=>{
+		behaviour = 'error'
+		await assert.rejects(()=>Api._post('auth/login', {}), /Invalid password/)
+	})
+
+	await check('a per-request timeout is honoured', async ()=>{
+		behaviour = 'stall'
+		const started = Date.now()
+		await assert.rejects(()=>Api._get('slow', { timeout: 150 }), (error)=>error.status == 408)
+		assert.ok(Date.now() - started < 1200)
+	})
+
+	await check('the timeout covers a stalled body', async ()=>{
+		behaviour = 'stall'
+		const started = Date.now()
+		await assert.rejects(()=>Api._post('slow-body', {}, { timeout: 150 }, 0), (error)=>error.status == 408)
+		assert.ok(Date.now() - started < 1200)
+	})
+
+	await check('a caller can disable the timeout on an upload', async ()=>{
+		behaviour = 'ok-json'
+		calls.length = 0
+		await Api._upload('raindrop/1/cover', { cover: { uri: 'file://a.jpg' } }, { timeout: 0 })
+		assert.equal(calls.length, 1)
+		assert.ok(calls[0].options.body)
+	})
+
+	await check('requests identify as the native client', async ()=>{
+		behaviour = 'ok-json'
+		calls.length = 0
+		await Api._get('user')
+		assert.equal(calls[0].options.headers['X-Boond-Client'], 'android')
+	})
+}
 
 await rm(generated, { recursive: true, force: true })
 
