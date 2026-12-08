@@ -45,6 +45,17 @@ function SearchField({ route: { params }, navigation, inputRef }) {
         setQuery(value, false)
     }
 
+    //a menu action appends to the query, so a pending keystroke has to be in the
+    //params before the field loses focus
+    const onBlur = ()=>{
+        if (!timer.current)
+            return
+
+        clearTimeout(timer.current)
+        timer.current = null
+        setQuery(value, true)
+    }
+
     //auto submit
     // const setQueryDebounced = useMemo(()=>
     //     _.debounce(setQuery, 350, { maxWait: 1000 }),
@@ -70,7 +81,8 @@ function SearchField({ route: { params }, navigation, inputRef }) {
                 variant='head'
                 value={value}
                 onChange={onValueChange}
-                onSubmit={onValueSubmit} />
+                onSubmit={onValueSubmit}
+                onBlur={onBlur} />
         </Wrap>
     )
 }

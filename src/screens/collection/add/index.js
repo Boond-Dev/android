@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import t from 't'
 import { useSelector, useDispatch } from 'react-redux'
@@ -15,6 +15,7 @@ function AddCollectionForm({ route: { params={} }, navigation }) {
 	const firstGroup = useSelector(state=>state.collections.groups.length ? state.collections.groups[0] : emptyObject)
 
 	const [loading, setLoading] = useState(false)
+	const saving = useRef(false)
 	const [newItem, setNewItem] = useState(()=>({
 		title: params.title || '',
 		public: false,
@@ -26,9 +27,10 @@ function AddCollectionForm({ route: { params={} }, navigation }) {
 		//also wired to the title's submit key, where the Button's disabled state
 		//does not apply: an empty title made an untitled collection and a second
 		//submit made a duplicate
-		if (loading || !(newItem.title||'').trim())
+		if (saving.current || loading || !(newItem.title||'').trim())
 			return
 
+		saving.current = true
 		setLoading(true)
 
 		dispatch(oneCreate(
@@ -38,6 +40,7 @@ function AddCollectionForm({ route: { params={} }, navigation }) {
 				params.onSuccess && params.onSuccess(item)
 			},
 			()=>{
+				saving.current = false
 				setLoading(false)
 			}
 		))
