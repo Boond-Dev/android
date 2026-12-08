@@ -1,14 +1,16 @@
 import { useSelector } from 'react-redux'
+import { selectModeEnabled } from 'data/selectors/bookmarks/selectMode'
 
 import { Fab } from 'co/button'
 
 export default function SpaceFab({ navigation, spaceId }) {
-    const selectModeEnabled = useSelector(state=>state.bookmarks.selectMode.enabled)
+    //per space: the global flag hid the FAB in spaces that were not selecting
+    const selecting = useSelector(state=>selectModeEnabled(state, spaceId))
 
     const onFabTap = ()=>
         navigation.navigate('bookmark/add', { collectionId: spaceId||-1 })
 
-    if (selectModeEnabled)
+    if (selecting)
         return null
 
     return (

@@ -21,7 +21,11 @@ import {
 export default function* () {
 	//items, takeEvery is important here!
 	yield takeEvery([ COLLECTIONS_LOAD_PRE, COLLECTIONS_REFRESH_REQ ], preLoadCollections)
-	yield takeEvery([ COLLECTIONS_LOAD_REQ, COLLECTION_DRAFT_LOAD_REQ ], loadCollections)
+	yield takeEvery(COLLECTIONS_LOAD_REQ, loadCollections)
+
+	//a draft load needs the list only when it has not been loaded yet: reloading
+	//three endpoints for every collection edit was pure background traffic
+	yield takeEvery(COLLECTION_DRAFT_LOAD_REQ, loadCollectionsIfNeeded)
 
 	yield takeEvery(COLLECTIONS_TOGGLE_ALL, toggleAll)
 	yield takeEvery(COLLECTIONS_REORDER, reorderAll)
@@ -29,6 +33,20 @@ export default function* () {
 
 	yield takeEvery(COLLECTIONS_REMOVE_ALL, removeAllCollections)
 	yield takeEvery(COLLECTIONS_CLEAN_REQ, clean)
+}
+
+function* loadCollectionsIfNeeded(action) {
+	if (action.ignore)
+		return
+
+	const status = yield select(state=>state.collections.status)
+
+	if (status == 'loaded') {
+		action.ignore = true
+		return
+	}
+
+	yield call(loadCollections, action)
 }
 
 function* preLoadCollections({ ignore=false }) {

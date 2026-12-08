@@ -26,8 +26,11 @@ export default function Cover({ mode='crop', ar='', preloader=false, domain, ...
 	const [failedImage, setFailedImage] = useState(null)
 	const [failedFavicon, setFailedFavicon] = useState(null)
 
+	// `props.src` is undefined when the cover comes from `link` (the screenshot
+	// URL), so the failure has to be keyed on what was actually attempted.
+	const attempted = props.src || (props.link ? `link:${props.link}` : '')
 	const favicon = getFavicon(domain)
-	const imageFailed = failedImage != null && failedImage == props.src
+	const imageFailed = !!attempted && failedImage == attempted
 	const useFavicon = imageFailed && favicon && failedFavicon != favicon
 	const useLetter = imageFailed && (!favicon || failedFavicon == favicon)
 
@@ -48,7 +51,7 @@ export default function Cover({ mode='crop', ar='', preloader=false, domain, ...
 				{...(useFavicon ? { src: favicon, link: undefined } : {})}
 				mode={mode}
 				ar={ar}
-				onError={useFavicon ? ()=>setFailedFavicon(favicon) : ()=>setFailedImage(props.src)}
+				onError={useFavicon ? ()=>setFailedFavicon(favicon) : ()=>setFailedImage(attempted)}
 				onLoadEnd={preloader ? ()=>setLoaded(true) : undefined} />
 		)
 

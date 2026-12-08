@@ -77,9 +77,11 @@ export const oneChangeView = (_id, view)=>({
 	view
 })
 
-export const oneEmptyTrash = ()=>({
+export const oneEmptyTrash = (onSuccess, onFail)=>({
 	type: COLLECTION_REMOVE_REQ,
-	_id: -99
+	_id: -99,
+	onSuccess: wrapFunc(onSuccess),
+	onFail: wrapFunc(onFail)
 })
 
 export const oneCoverUpload = (_id, cover, onSuccess, onFail)=>({

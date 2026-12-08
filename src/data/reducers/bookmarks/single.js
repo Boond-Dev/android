@@ -15,7 +15,7 @@ import {
 	BOOKMARK_UPLOAD_PROGRESS,
 	BOOKMARK_IMPORTANT,
 	BOOKMARK_REORDER,
-	BOOKMARK_SUGGEST_FIELDS, BOOKMARK_SUGGESTED_FIELDS
+	BOOKMARK_SUGGEST_FIELDS, BOOKMARK_SUGGESTED_FIELDS, BOOKMARK_SUGGEST_FIELDS_FAILED
 } from '../../constants/bookmarks'
 
 import {
@@ -226,6 +226,18 @@ export default function(state, action) {
 
 			return state
 				.setIn(['suggestedFields', link], { collections, tags, new_tags })
+		}
+
+		case BOOKMARK_SUGGEST_FIELDS_FAILED:{
+			//the placeholder caches a request, not a result: drop it so the next
+			//edit of this link asks again (a failure used to be permanent)
+			const { link } = action
+
+			if (!link || !state.suggestedFields[link])
+				return state
+
+			return state
+				.set('suggestedFields', _.omit(state.suggestedFields, link))
 		}
 
 		//Update tags

@@ -32,8 +32,13 @@ export default function AddImage({ navigation, collectionId, last }) {
 
             images = assets
         }catch(error){
-            Alert.alert(t.s('error'), error?.message)
+            //errorCode arrives as a string, so error.message is not available
+            Alert.alert(t.s('error'), String(error || t.s('server')))
+            return
         }
+
+        if (!images?.length)
+            return
 
         navigation.replace('create', {
             type: 'file',

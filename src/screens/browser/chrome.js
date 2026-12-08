@@ -6,7 +6,7 @@ export default async function ChromeBrowser({ bookmark }) {
     try {
         let link = await externalUrl(bookmark.link)
 
-        return InAppBrowser.open(link, {
+        return await InAppBrowser.open(link, {
             enableUrlBarHiding: true,
             showTitle: true,
             enableDefaultShare: true,

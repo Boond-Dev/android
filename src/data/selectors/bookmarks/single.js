@@ -15,8 +15,10 @@ export const bookmark = ({bookmarks}, _id)=>bookmarks.elements[_id] ? bookmarks.
 export const makeBookmark = ()=>bookmark
 
 export const makeHaveScreenshot = ()=>createSelector(
-	[({bookmarks})=>bookmarks, (state, _id)=>_id],
-	(bookmarks, _id)=>getBookmarkScreenshotIndex(bookmarks,_id)!=-1
+	//only these two slices are read: subscribing to the whole bookmarks state
+	//re-ran the selector on every unrelated change
+	[({bookmarks})=>bookmarks.meta, ({bookmarks})=>bookmarks.drafts, (state, _id)=>_id],
+	(meta, drafts, _id)=>getBookmarkScreenshotIndex({ meta, drafts },_id)!=-1
 )
 
 export const highlight = ({bookmarks : { spaces } }, spaceId, _id)=>

@@ -151,10 +151,15 @@ export default function(state, action) {switch (action.type) {
 		if (!queryIsEqual(space.query, query))
 			return state
 
+		// Clearing lastAction/version is what makes a retry possible: the guard in
+		// SPACE_LOAD_REQ drops a request whose action/version match the stored ones,
+		// so keeping them here left the space stuck on the error forever.
 		space = space
 			.set('ids', [])
 			.set('highlight', {})
 			.set('count', 0)
+			.set('lastAction', '')
+			.set('version', '')
 			.setIn(
 				['status', 'main'], 
 				error && error.status >= 400 && error.status < 500 ? 'notFound' : 'error'
@@ -266,11 +271,14 @@ export default function(state, action) {switch (action.type) {
 		if (!space)
 			return state
 
+		//compare before assigning: reading it back after setIn is always equal
+		const previousSort = space.query.sort
+
 		space = space
 			.setIn(['query', 'sort'], sort)
 			.setIn(['query', 'page'], 0)
 
-		if (sort != space.query.sort)
+		if (sort != previousSort)
 			space = space
 				.set('ids', [])
 				.set('highlight', {})

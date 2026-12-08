@@ -23,6 +23,12 @@ function AddCollectionForm({ route: { params={} }, navigation }) {
 	}))
 
 	const onSave = ()=>{
+		//also wired to the title's submit key, where the Button's disabled state
+		//does not apply: an empty title made an untitled collection and a second
+		//submit made a duplicate
+		if (loading || !(newItem.title||'').trim())
+			return
+
 		setLoading(true)
 
 		dispatch(oneCreate(

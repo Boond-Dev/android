@@ -1,14 +1,49 @@
+import { useEffect, useRef, useState } from 'react'
 import { Wrap } from './field.style'
 import useQuery from '../useQuery'
 import Search from 'co/form/search'
+
+//how long typing settles before the route params (and with them the screen and
+//the suggestions) update
+const TYPING_DELAY = 180
 
 function SearchField({ route: { params }, navigation, inputRef }) {
     const { autoFocus=true } = params
     const { query, setQuery } = useQuery(params, navigation)
 
+    //the text is local while typing: navigation.setParams per keystroke re-rendered
+    //the whole search screen for a list that only changes on submit
+    const [value, setValue] = useState(query)
+    const [syncedQuery, setSyncedQuery] = useState(query)
+    const timer = useRef(null)
+
+    //an external change (a filter appended from the menu) wins over the local text
+    if (query != syncedQuery) {
+        setSyncedQuery(query)
+        setValue(query)
+    }
+
+    useEffect(()=>()=>{
+        if (timer.current)
+            clearTimeout(timer.current)
+    }, [])
+
     //form events
-    const onValueChange = value=>setQuery(value, true)
-    const onValueSubmit = ()=>setQuery(query, false)
+    const onValueChange = next=>{
+        setValue(next)
+
+        if (timer.current)
+            clearTimeout(timer.current)
+
+        timer.current = setTimeout(()=>setQuery(next, true), TYPING_DELAY)
+    }
+
+    const onValueSubmit = ()=>{
+        if (timer.current)
+            clearTimeout(timer.current)
+
+        setQuery(value, false)
+    }
 
     //auto submit
     // const setQueryDebounced = useMemo(()=>
@@ -33,7 +68,7 @@ function SearchField({ route: { params }, navigation, inputRef }) {
                 ref={inputRef}
                 autoFocus={autoFocus}
                 variant='head'
-                value={query}
+                value={value}
                 onChange={onValueChange}
                 onSubmit={onValueSubmit} />
         </Wrap>

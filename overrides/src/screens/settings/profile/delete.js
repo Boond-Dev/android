@@ -15,6 +15,15 @@ import Button, { Buttons } from 'co/button'
 // exposes POST /v1/user/remove (the same endpoint its own account page posts to):
 // form fields `confirm=DELETE`, `password` and, when 2FA is on, `code`. It revokes
 // every session and clears the cookie, so the app can simply drop its own state.
+async function errorMessageOf(res) {
+	try {
+		const json = await res.json()
+		return json.errorMessage || json.error || `HTTP ${res.status}`
+	} catch (e) {
+		return `HTTP ${res.status}`
+	}
+}
+
 function SettingsProfileDelete({ navigation }) {
 	const dispatch = useDispatch()
 	const user = useSelector(getUser) || {}
@@ -48,6 +57,12 @@ function SettingsProfileDelete({ navigation }) {
 				headers: withNativeHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
 				body
 			})
+
+			// A non-2xx answer is never a success: a 502 page or an expired-session
+			// redirect used to fall through and wipe the local state while the
+			// account still existed.
+			if (!res.ok)
+				throw new Error(await errorMessageOf(res))
 
 			//the endpoint redirects to the web app on success; an error answers JSON
 			const type = (res.headers.get('Content-Type') || '').toLowerCase()

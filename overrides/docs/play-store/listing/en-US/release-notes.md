@@ -13,6 +13,29 @@ named after the Actions run that built the AAB, not after the tag.
 
 ---
 
+## 0.9.8
+
+Reliability pass: fewer dead ends, less silent failure, less background work.
+
+- Per-request HTTP timeouts are honoured again, and large uploads are no longer cut off
+  after 20 seconds.
+- A collection that fails to load can be refreshed again instead of staying on the
+  error until the app restarts.
+- Merging or deleting selected collections no longer reports success as failure, and
+  pending edits survive a failed save.
+- A failed bookmark create no longer leaves a broken draft behind.
+- Deleting an account, removing a collection, moving and tagging bookmarks now report
+  failures instead of closing as if they worked.
+- The share sheet handles text/html links, and the title it carries is no longer
+  overwritten.
+- Server links open even when the HEAD request is slow, and protocol-relative links
+  follow the server's scheme.
+- Daily-driver fixes: file sizes under 1 KB, month names in the chosen language, dates
+  following a language change, stale list measurements after a rotation.
+- Performance: persist writes are batched, opening a bookmark editor no longer reloads
+  the whole collection list, the reader's progress bar no longer re-renders the page,
+  and typing in search no longer re-renders the screen for every keystroke.
+
 ## 0.9.7
 
 Bookmarks now come with real metadata again, fetched by the phone.

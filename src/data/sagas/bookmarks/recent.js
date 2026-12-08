@@ -15,16 +15,26 @@ export default function* () {
 
 	//search clear
 	yield takeLatest(RECENT_SEARCH_CLEAR_REQ, searchClear)
+
+	//a different account (or a sign-out) gets its own first load
+	yield takeLatest('RESET', resetOnce)
 }
 
 //Search Once
 let _once = false
 function* searchLoadOnce() {
 	if (_once) return
-	_once = true
 
 	yield delay(1000)
+
+	//set only after the delay: takeLatest cancels this task when a second load
+	//starts within the second, and marking it earlier lost the only load
+	_once = true
 	yield searchLoad({})
+}
+
+function resetOnce() {
+	_once = false
 }
 
 //After search

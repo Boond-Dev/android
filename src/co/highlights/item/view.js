@@ -36,10 +36,13 @@ export default function HighlightsItemView({ text, color, created, onChange, onR
     const [confirmRemove, setConfirmRemove] = useState(false)
     const onConfirmRemove = ()=>confirmRemove ? onRemove() : setConfirmRemove(true)
 
-    //autosave on close
+    //autosave on close: the callback lives in a ref so the cleanup only runs when
+    //the row really unmounts, not on every parent render
     const _note = useRef('')
+    const _onChange = useRef(onChange)
     useEffect(()=>{ _note.current=note }, [note])
-    useEffect(()=>()=>{ onChange({ note: _note.current }) }, [onChange])
+    useEffect(()=>{ _onChange.current=onChange }, [onChange])
+    useEffect(()=>()=>{ _onChange.current({ note: _note.current }) }, [])
 
     return (
         <Form>

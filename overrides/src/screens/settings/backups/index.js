@@ -157,8 +157,11 @@ function SettingsBackup({ navigation }) {
 				const next = Array.isArray(json.items) ? json.items : []
 				setItems(next)
 				setLoadError('')
-				if (next.length > previousCount)
+				if (next.length > previousCount) {
+					//the row and the disabled Create button are driven by `creating`
+					if (alive.current) setCreating(false)
 					return
+				}
 			} catch (error) {}
 		}
 

@@ -15,6 +15,7 @@ function Create({ type, values, transparent, navigation, cancel, feedback=false 
 
     //what to do on saved
     const closing = useRef(false)
+    const closeTimer = useRef(null)
     const savedItem = (status == 'new' || status == 'loaded') ? (items || [])[0] : null
 
     //react to status change
@@ -28,11 +29,12 @@ function Create({ type, values, transparent, navigation, cancel, feedback=false 
 
             case 'new':
             case 'loaded':
-            case 'removed':
+            case 'removed': {
                 if (closing.current) return
                 closing.current = true
                 //the share sheet keeps the confirmation on screen long enough to undo
-                setTimeout(navigation.goBack, feedback ? 6000 : 1500)
+                closeTimer.current = setTimeout(navigation.goBack, feedback ? 6000 : 1500)
+            }
             break
         }
     }, [status, error, navigation, feedback])
@@ -42,6 +44,12 @@ function Create({ type, values, transparent, navigation, cancel, feedback=false 
         if (cancel)
             navigation.goBack()
     }, [cancel, navigation])
+
+    //a back press inside the confirmation window must not also pop the next screen
+    useEffect(()=>()=>{
+        if (closeTimer.current)
+            clearTimeout(closeTimer.current)
+    }, [])
 
     return (
         <>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Item from './item'
 
 export default function useMeasure({ active, forwardedRef }, { keyExtractor, getItemLayout, numColumns=1, data }) {
@@ -23,21 +23,52 @@ export default function useMeasure({ active, forwardedRef }, { keyExtractor, get
         setHeaderHeight(forwardedRef?.current?._listRef?._headerLength || 0)
     }
 
-    let measures = layoutMeasures
-    if (fastCalc && active) {
-        measures = new Map()
+    //rebuilt only when the inputs change: a drag render used to rebuild it on
+    //every hover step
+    const fastMeasures = useMemo(()=>{
+        if (!fastCalc || !active)
+            return null
+
+        const next = new Map()
         for(const index in data){
             const id = keyExtractor(data[index])
             const { length: height, offset: y } = getItemLayout(data, index)
             
-            measures.set(id, {
+            next.set(id, {
                 x: 0,
                 y: y + headerHeight,
                 height,
                 width: 99999
             })
         }
-    }
+        return next
+    }, [fastCalc, active, data, headerHeight, keyExtractor, getItemLayout])
+
+    // Rows that no longer exist are ignored while not dragging (a stale measure
+    // can latch the wrong row on the first drag). Filtered during render so no
+    // state update is needed.
+    const prunedMeasures = useMemo(()=>{
+        if (active || !data || !layoutMeasures.size)
+            return layoutMeasures
+
+        const ids = new Set()
+        for(const index in data)
+            ids.add(keyExtractor(data[index]))
+
+        let changed = false
+        const next = new Map()
+
+        for(const [id, value] of layoutMeasures){
+            if (ids.has(id))
+                next.set(id, value)
+            else
+                changed = true
+        }
+
+        return changed ? next : layoutMeasures
+    }, [active, data, keyExtractor, layoutMeasures])
+
+    const measures = fastMeasures || prunedMeasures
 
     //or measure each element
     //stable on purpose: a new component type would remount every cell

@@ -39,6 +39,8 @@ function SettingsImport({ navigation }) {
 			cancel.current.abort()
 	}, [])
 
+	const imported = useRef(0)
+
 	const importTree = async (nodes, { total, onProgress, signal })=>{
 		let bookmarks = 0
 
@@ -74,6 +76,7 @@ function SettingsImport({ navigation }) {
 					body: JSON.stringify({ items: items.slice(i, i+500) })
 				})
 				bookmarks += items.slice(i, i+500).length
+				imported.current = bookmarks
 				onProgress(bookmarks, total)
 			}
 
@@ -110,7 +113,7 @@ function SettingsImport({ navigation }) {
 		setStatus(t.s('boondImportUploading'))
 		setProgress(null)
 
-		let imported = 0
+		imported.current = 0
 		let total = 0
 
 		try{
@@ -138,7 +141,7 @@ function SettingsImport({ navigation }) {
 			total = countBookmarks(nodes)
 			setProgress({ done: 0, total })
 
-			imported = await importTree(nodes, {
+			await importTree(nodes, {
 				total,
 				signal: controller.signal,
 				onProgress: (done, all)=>setProgress({ done, total: all })
@@ -147,7 +150,7 @@ function SettingsImport({ navigation }) {
 			dispatch(loadCollections())
 			Alert.alert(
 				t.s('import'),
-				t.s('boondImportDone').replace('{count}', String(imported)),
+				t.s('boondImportDone').replace('{count}', String(imported.current)),
 				[{ text: 'OK', onPress: ()=>navigation.goBack() }]
 			)
 		}catch(error){
@@ -156,14 +159,14 @@ function SettingsImport({ navigation }) {
 			if (controller.signal.aborted)
 				Alert.alert(
 					t.s('import'),
-					t.s('boondImportCancelled').replace('{done}', String(imported))
+					t.s('boondImportCancelled').replace('{done}', String(imported.current))
 				)
-			else if (imported > 0)
+			else if (imported.current > 0)
 				Alert.alert(
 					t.s('error'),
 					t.s('boondImportPartial')
-						.replace('{done}', String(imported))
-						.replace('{total}', String(total || imported))
+						.replace('{done}', String(imported.current))
+						.replace('{total}', String(total || imported.current))
 						.replace('{error}', error?.message || 'Import failed')
 				)
 			else

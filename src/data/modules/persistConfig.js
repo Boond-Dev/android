@@ -1,7 +1,10 @@
 import Immutable from 'seamless-immutable'
 import { createTransform } from 'redux-persist'
 
-var throttle = 0
+// redux-persist is throttled: with 0 every dispatch serialised and wrote every
+// whitelisted slice to MMKV, synchronously, on the JS thread. A short window also
+// batches the many dispatches one action produces.
+var throttle = 750
 
 const ImmutableTransform = createTransform(
 	//save

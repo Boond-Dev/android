@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import t from 't'
 import { appVersion, appVersionCode, copyText } from 'modules/native'
@@ -63,12 +63,27 @@ function SettingsAbout({ navigation }) {
 		Alert.alert(t.s('boondCopyDiagnostics'), t.s('boondDiagnosticsCopied'))
 	}
 
-	//ask the server for its version, for the diagnostics line
-	if (!serverVersion && server)
+	//ask the server for its version, for the diagnostics line. In an effect: the
+	//old call sat in the render body and fired once per render (and the persisted
+	//"did it fail" state meant one failure retried forever)
+	useEffect(()=>{
+		if (!server)
+			return
+
+		let cancelled = false
+
 		fetch(`${server}/version`, { headers: { Accept: 'application/json' } })
 			.then(res=>res.json())
-			.then(json=>{ if (json?.version) setServerVersion(String(json.version).replace(/^v/i, '')) })
+			.then(json=>{
+				if (cancelled || !json?.version)
+					return
+
+				setServerVersion(String(json.version).replace(/^v/i, ''))
+			})
 			.catch(()=>{})
+
+		return ()=>{ cancelled = true }
+	}, [server])
 
 	return (
 		<ScrollForm>

@@ -254,6 +254,9 @@ input.addEventListener('input', (e)=>{
 });
 
 clear.addEventListener('click', ()=>{
+  //cancel the debounce first: a search queued by the previous keystroke would
+  //run after the clear and leave the pane on "Searching..."
+  clearTimeout(timer);
   input.value = '';
   clear.style.display = 'none';
   search('');

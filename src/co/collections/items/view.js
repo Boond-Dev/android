@@ -1,5 +1,5 @@
 import t from 't'
-import { useRef, useMemo, useEffect, useEffectEvent } from 'react'
+import { useRef, useMemo, useCallback, useEffect, useEffectEvent } from 'react'
 import _ from 'lodash-es'
 import { AppState } from 'react-native'
 import { PropTypes } from 'prop-types'
@@ -116,10 +116,12 @@ export default function CollectionsItemsView(props) {
 	const onViewableItemsChanged = ({viewableItems: items})=>
 		viewableItems.current = items
 
-	const onRefresh = ()=>dispatch(refresh())
-	const onToggle = _id=>dispatch(oneToggle(_id))
-	const onGroupToggle = _id=>dispatch(groupToggle(_id))
-	const onGroupRemove = _id=>dispatch(groupRemove(_id))
+	//stable identities: these are props of memoised rows, and a fresh function on
+	//every render re-rendered every visible row
+	const onRefresh = useCallback(()=>dispatch(refresh()), [dispatch])
+	const onToggle = useCallback(_id=>dispatch(oneToggle(_id)), [dispatch])
+	const onGroupToggle = useCallback(_id=>dispatch(groupToggle(_id)), [dispatch])
+	const onGroupRemove = useCallback(_id=>dispatch(groupRemove(_id)), [dispatch])
 
 	//dragging
 	const onDragStart = ({ item })=>{
@@ -181,7 +183,9 @@ export default function CollectionsItemsView(props) {
 					if (target.type == 'group')
 						after = target._id
 					else
-						for(let i=to-1; i>0; i--)
+						//index 0 is a group too: stopping at 1 made a drop above the
+						//first group do nothing
+						for(let i=to-1; i>=0; i--)
 							if (data[i].type=='group'){
 								after=data[i]._id
 								break

@@ -16,10 +16,11 @@ export const makeTagsSearch = ()=>createSelector(
             tags.filter(({ query, _id }) => 
                 (query||_id).toLowerCase().includes(filter)
             ),
-            ({ query, _id }) => (
-                (query||_id).toLowerCase().indexOf(filter)+_id.toLowerCase()
-            ),
-            'asc'
+            [
+                ({ query, _id }) => (query||_id).toLowerCase().indexOf(filter),
+                ({ _id }) => _id.toLowerCase()
+            ],
+            ['asc', 'asc']
         ) : tags
 	}
 )

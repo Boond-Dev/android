@@ -12,7 +12,9 @@ const getItemLayout = sectionListGetItemLayout({
     getSectionHeaderHeight: () => size.height.item,
 })
 
-const keyExtractor = ({name, _id})=>name||_id
+//the id is unique; a display name can collide (two users named the same, a tag
+//named like a section) and one row would disappear
+const keyExtractor = ({name, _id})=>String(_id ?? name)
 
 const renderSectionHeader = ({section})=>(
     <SectionView>

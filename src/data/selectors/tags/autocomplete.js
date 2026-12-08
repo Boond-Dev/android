@@ -39,8 +39,11 @@ function filterByQuery(tags=[], query='') {
 			],
 			'_id'
 		),
-		({ _id, isNew }) => isNew || _id.toLowerCase().indexOf(filter)+_id.toLowerCase(),
-		'asc'
+		[
+			({ _id, isNew }) => isNew ? -1 : _id.toLowerCase().indexOf(filter),
+			({ _id }) => _id.toLowerCase()
+		],
+		['asc', 'asc']
 	)
 }
 

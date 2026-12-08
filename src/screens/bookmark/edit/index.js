@@ -63,7 +63,9 @@ function EditBookmarkContainer({ route: { params={} }, ...etc }) {
 	useEffect(()=>()=>{
 		const { status, save, onClose } = latest.current
 
-		if (status != 'new')
+		//only a draft that actually loaded carries an id: 'error' is the blank
+		//draft (_id 0), and saving it created a bookmark with no link
+		if (status == 'loaded' || status == 'saving')
 			save()
 
 		if (onClose)

@@ -1,6 +1,6 @@
 import t from 't'
 import PropTypes from 'prop-types'
-import { useState, useEffect, useEffectEvent } from 'react'
+import { useState, useEffect, useEffectEvent, useRef } from 'react'
 import { useDispatch } from 'react-redux'
 import { oneRename, oneRemove } from 'data/actions/tags'
 
@@ -10,11 +10,20 @@ function EditTagScreen({ route: { params }, navigation }) {
 	const dispatch = useDispatch()
 
 	const [tagName, setTagName] = useState(params.tagName)
+	const removed = useRef(false)
+	const name = useRef(params.tagName)
 
-	//rename on unmount
+	useEffect(()=>{ name.current = tagName }, [tagName])
+
+	//rename on unmount, but only a real change and never after a removal: a PUT
+	//racing the DELETE could bring the tag back
 	const save = useEffectEvent(()=>{
-		if (tagName.trim())
-			dispatch(oneRename(params.tagName, tagName))
+		const next = (name.current || '').trim()
+
+		if (removed.current || !next || next == params.tagName)
+			return
+
+		dispatch(oneRename(params.tagName, next))
 	})
 
 	useEffect(()=>()=>save(), [])
@@ -22,8 +31,10 @@ function EditTagScreen({ route: { params }, navigation }) {
 	const onClose = ()=>
 		navigation.goBack()
 
-	const onRemove = ()=>
+	const onRemove = ()=>{
+		removed.current = true
 		dispatch(oneRemove(params.tagName, onClose))
+	}
 
 	const onChange = ({ tagName })=>
 		setTagName(tagName)

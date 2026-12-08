@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import _ from 'lodash-es'
 import { AppState } from 'react-native'
 import { SPACE_PER_PAGE } from 'data/constants/bookmarks'
@@ -20,14 +20,20 @@ export default function SpaceItems({
 	const topVisible = useRef(true)
 	const [pulled, setPulled] = useState(false)
 
-	//automatic reload on app focus
+	//automatic reload on app focus. The callback is inline at the call site, so it
+	//is kept in a ref: otherwise the listener was removed and re-added on every
+	//parent render
+	const refreshCallback = useRef(onRefresh)
+
+	useEffect(()=>{ refreshCallback.current = onRefresh }, [onRefresh])
+
 	useEffect(()=>{
 		const sub = AppState.addEventListener('change', state=>{
-			if (state == 'active' && topVisible.current)
-				onRefresh()
+			if (state == 'active' && topVisible.current && typeof refreshCallback.current == 'function')
+				refreshCallback.current()
 		})
 		return ()=>sub.remove()
-	}, [onRefresh])
+	}, [])
 
 	const onViewableItemsChanged = ({ viewableItems=[] })=>{
 		topVisible.current = !viewableItems.length || (_.last(viewableItems).index < SPACE_PER_PAGE)
@@ -77,7 +83,8 @@ export default function SpaceItems({
 			navigation={navigation} />
 	)
 
-	const renderItem = ({ item, dragState })=>(
+	//stable: a new renderItem made the list reconcile every row on any parent render
+	const renderItem = useCallback(({ item, dragState })=>(
 		<Item
 			key={item}
 			bookmarkId={item}
@@ -92,7 +99,7 @@ export default function SpaceItems({
 
 			onCollectionPress={onCollectionPress}
 			navigation={navigation} />
-	)
+	), [spaceId, collection.view, collection.access.level, numColumns, viewHide, listCoverRight, onCollectionPress, navigation])
 
 	const sortEnabled = sort=='sort' && collection.access.level>=3 && !selectModeEnabled
 

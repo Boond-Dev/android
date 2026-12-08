@@ -52,7 +52,7 @@ function* remove({ onSuccess, onFail }) {
             put({ type: COLLECTIONS_REFRESH_REQ })
         ])
 
-        onSuccess && onFail(onSuccess)
+        typeof onSuccess == 'function' && onSuccess()
     } catch(error) {
         onFail && onFail(error)
 
@@ -96,7 +96,7 @@ function* merge({ onSuccess, onFail }) {
             put({ type: SPACE_REFRESH_REQ, spaceId: String(to) })
         ])
 
-        onSuccess && onFail(onSuccess)
+        typeof onSuccess == 'function' && onSuccess()
     } catch(error) {
         onFail && onFail(error)
 

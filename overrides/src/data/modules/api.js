@@ -14,27 +14,29 @@ import { withNativeHeaders } from './headers'
 // Without this the caller got a raw SyntaxError, which says nothing useful.
 const unexpected = (res)=>new ApiError({ status: res.status || 502, errorMessage: 'The server returned something unexpected. Check the server address.' })
 
-function* readJSON(res) {
+// Bodies are read inside the request's timeout window (see req/fetchWrap), so a
+// server that sends headers and then stalls cannot hang the caller.
+const parseJSON = (res, text)=>{
 	try {
-		return yield res.json()
+		return JSON.parse(text || '{}')
 	} catch (e) {
 		throw unexpected(res)
 	}
 }
 
 function* get(url, overrideOptions={}) {
-	const res = yield req(url, { timeout: API_TIMEOUT_GET, ...overrideOptions }, API_RETRIES_GET)
+	const { res, text } = yield req(url, { timeout: API_TIMEOUT_GET, ...overrideOptions }, API_RETRIES_GET)
 
 	if (res.headers){
 		const contentType = (res.headers.get('Content-Type')||'').toLowerCase()
 
 		if (contentType.includes('application/json')){
-			const json = yield readJSON(res)
+			const json = parseJSON(res, text)
 			checkJSON(json)
 			return json
 		}
 		if (contentType.includes('text/plain'))
-			return yield res.text()
+			return text
 	}
 
 	// A 204 (no content) is a valid empty answer; anything else without JSON is not.
@@ -45,7 +47,7 @@ function* get(url, overrideOptions={}) {
 }
 
 function* put(url, data={}, options={}) {
-	const res = yield req(url, {
+	const { res, text } = yield req(url, {
 		...options,
 		method: 'PUT',
 		headers: {
@@ -54,14 +56,14 @@ function* put(url, data={}, options={}) {
 		},
 		body: JSON.stringify(data)
 	})
-	const json = yield readJSON(res)
+	const json = parseJSON(res, text)
 	checkJSON(json)
 
 	return json;
 }
 
 function* post(url, data={}, options={}, retries=0) {
-	const res = yield req(url, {
+	const { res, text } = yield req(url, {
 		...options,
 		method: 'POST',
 		headers: {
@@ -70,7 +72,7 @@ function* post(url, data={}, options={}, retries=0) {
 		},
 		body: JSON.stringify(data)
 	}, retries)
-	const json = yield readJSON(res)
+	const json = parseJSON(res, text)
 	checkJSON(json)
 
 	return json;
@@ -89,21 +91,23 @@ function* upload(url, _body, options={}, retries=0) {
 		body.append(key, val)
 	}
 
-	const res = yield req(url, {
+	//uploads are large and slow: the generous timeout is a default, so a caller
+	//that passes its own (including timeout: 0) keeps it
+	const { res, text } = yield req(url, {
+		timeout: 120000,
 		...options,
 		method: 'PUT',
-		body,
-		timeout: 120000
+		body
 	}, retries)
 
-	const json = yield readJSON(res)
+	const json = parseJSON(res, text)
 	checkJSON(json)
 
 	return json;
 }
 
 function* del(url, data={}, options={}) {
-	const res = yield req(url, {
+	const { res, text } = yield req(url, {
 		...options,
 		method: 'DELETE',
 		headers: {
@@ -112,13 +116,16 @@ function* del(url, data={}, options={}) {
 		},
 		...(data ? { body: JSON.stringify(data) } : {})
 	})
-	const json = yield readJSON(res)
+	const json = parseJSON(res, text)
 	checkJSON(json)
 
 	return json;
 }
 
 function* req(url, options={}, retries=0) {
+	//per-request timeout, and the body is read inside that window
+	const { timeout = API_TIMEOUT, parse = 'text', ...rest } = options
+
 	var finalURL = API_ENDPOINT_URL + url
 
 	if (url.indexOf('/') == 0)
@@ -136,14 +143,14 @@ function* req(url, options={}, retries=0) {
 			//the server needs `Sec-Fetch-Site` on cookie-authenticated writes, see headers.js
 			const requestOptions = {
 				...defaultOptions,
-				...options,
-				headers: withNativeHeaders(options.headers),
+				...rest,
+				headers: withNativeHeaders(rest.headers),
 				signal: abort.signal
 			}
 
 			const winner = yield race({
-				req: call(fetchWrap, finalURL, requestOptions),
-				...( options.timeout !== 0 ? { t: delay(API_TIMEOUT) } : {}) //timeout could be turned off if options.timeout=0
+				req: call(fetchWrap, finalURL, requestOptions, parse),
+				...( timeout !== 0 ? { t: delay(timeout) } : {}) //timeout can be turned off with timeout: 0
 			})
 
 			if (!winner.req){
@@ -170,24 +177,29 @@ function* req(url, options={}, retries=0) {
 	throw new ApiError({ status, errorMessage: status ? errorMessage : `${errorMessage} ${finalURL}` })
 }
 
-const fetchWrap = (url, options)=>(
-	fetch(url, options)
-		.then(async (res)=>{
-			if (res.status >= 200 && res.status < 300)
-				return res
+// Reads the body before resolving, so the caller's timeout covers the whole
+// response and not just the headers. Resolves { res, text }.
+const fetchWrap = async (url, options, parse='text') => {
+	const res = await fetch(url, options)
 
-			//Prefer the API's own message: Boond/Raindrop answer errors with
-			//{"result":false,"errorMessage":"Invalid email or password"}.
-			//Without it callers can only show the generic "fail_fetch_status".
-			let errorMessage
-			try{
-				const json = await res.json()
-				errorMessage = json.errorMessage || (typeof json.error == 'string' ? json.error : '')
-			}catch(e){}
+	if (!(res.status >= 200 && res.status < 300)) {
+		//Prefer the API's own message: Boond/Raindrop answer errors with
+		//{"result":false,"errorMessage":"Invalid email or password"}.
+		//Without it callers can only show the generic "fail_fetch_status".
+		let errorMessage
+		try{
+			const json = JSON.parse(await res.text())
+			errorMessage = json.errorMessage || (typeof json.error == 'string' ? json.error : '')
+		}catch(e){}
 
-			throw new ApiError({ status: res.status, errorMessage })
-		})
-)
+		throw new ApiError({ status: res.status, errorMessage })
+	}
+
+	if (parse == 'none')
+		return { res, text: undefined }
+
+	return { res, text: await res.text() }
+}
 
 const checkJSON = (json)=>{
 	if (typeof json.auth === 'boolean')

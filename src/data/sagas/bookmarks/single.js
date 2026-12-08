@@ -10,7 +10,7 @@ import {
 	BOOKMARK_REMOVE_REQ, BOOKMARK_REMOVE_SUCCESS, BOOKMARK_REMOVE_ERROR,
 	BOOKMARK_UPLOAD_REQ,
 	BOOKMARK_REORDER,
-	BOOKMARK_SUGGEST_FIELDS, BOOKMARK_SUGGESTED_FIELDS,
+	BOOKMARK_SUGGEST_FIELDS, BOOKMARK_SUGGESTED_FIELDS, BOOKMARK_SUGGEST_FIELDS_FAILED,
 
 	BOOKMARK_RECOVER, BOOKMARK_IMPORTANT, BOOKMARK_SCREENSHOT, BOOKMARK_REPARSE, BOOKMARK_MOVE,
 	BOOKMARKS_REPARSE_INPLACE
@@ -415,7 +415,13 @@ function* suggestFields({ obj, ignore }) {
 	try{
 		const state = yield select()
 		const pro = isPro(state)
-		if (!pro) return
+		if (!pro){
+			yield put({
+				type: BOOKMARK_SUGGEST_FIELDS_FAILED,
+				link: obj.link
+			})
+			return
+		}
 
 		const { item } = obj._id ?
 			yield call(Api.get, `raindrop/${obj._id}/suggest`) :
@@ -429,7 +435,10 @@ function* suggestFields({ obj, ignore }) {
 			new_tags: item.new_tags || []
 		})
 	} catch (error) {
-		console.error(error)
+		yield put({
+			type: BOOKMARK_SUGGEST_FIELDS_FAILED,
+			link: obj.link
+		})
 	}
 }
 

@@ -58,14 +58,16 @@ export default function(state, action) {switch (action.type) {
 		else{
 			draft = draft.set('status', 'loading')
 
-			//is it new?
+			//is it new? copy, so the action payload stays as dispatched
 			if (newOne && newOne.item){
-				//clean up new collectionId
-				if (!newOne.item.collectionId ||
-					newOne.item.collectionId == -99)
-					newOne.item.collectionId = -1
+				const newItem = { ...newOne.item }
 
-				draft = draft.set('item', normalizeBookmark(newOne.item, {flat: false}))
+				//clean up new collectionId
+				if (!newItem.collectionId ||
+					newItem.collectionId == -99)
+					newItem.collectionId = -1
+
+				draft = draft.set('item', normalizeBookmark(newItem, {flat: false}))
 			}
 		}
 
@@ -76,12 +78,13 @@ export default function(state, action) {switch (action.type) {
 		const { _id, item } = action
 		let draft = state.drafts[_id] || blankDraft
 		
-		//item
+		//item: a draft can exist without one (a failed create), so start from the
+		//blank item instead of throwing on merge
 		const clean = normalizeBookmark(item, {flat: false})
 
 		draft = draft.set(
 			'item',
-			draft.item.merge(
+			(draft.item || blankDraft.item).merge(
 				draft.changedFields.length ?
 					_.omit(clean, draft.changedFields) :
 					clean
@@ -162,6 +165,12 @@ export default function(state, action) {switch (action.type) {
 
 	case BOOKMARK_CREATE_ERROR:{
 		const { draft, error } = action
+
+		//bulk creates carry no draft; writing one would leave a drafts['undefined']
+		//entry and, for a real draft, an entry without `item` that breaks the next
+		//BOOKMARK_DRAFT_LOAD_SUCCESS merge
+		if (!draft || !state.drafts[draft])
+			return state
 
 		return state
 			.setIn(['drafts', draft, 'status'], 'error')

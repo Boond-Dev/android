@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Clipboard } from 'react-native'
 import share from 'react-native-share'
 import { useSelector, useDispatch } from 'react-redux'
@@ -12,19 +12,22 @@ import { WebView } from 'react-native-webview'
 import { useMessageEffect, useSendCallback } from './messaging'
 
 const injectedJavaScript = `${libJs}; true`
-const menuItems = [
-    { label: '🟡', key: 'yellow' },
-    { label: '🔴', key: 'red' },
-    { label: '🔵', key: 'blue' },
-    { label: '🟢', key: 'green' },
-    { label: '💬', key: 'note' },
-    { label: 'Copy', key: 'copy' },
-    { label: t.s('share'), key: 'share' },
-]
 
 export default function HighlightsWebView({ outerRef, enabled, bookmarkId, ...etc }) {
     const innerRef = useRef(null)
     const ref = outerRef || innerRef
+
+    //built per language: at import time the labels never changed
+    const locale = t.locale
+    const menuItems = useMemo(()=>[
+        { label: '🟡', key: 'yellow' },
+        { label: '🔴', key: 'red' },
+        { label: '🔵', key: 'blue' },
+        { label: '🟢', key: 'green' },
+        { label: '💬', key: 'note' },
+        { label: 'Copy', key: 'copy' },
+        { label: t.s('share'), key: 'share' },
+    ], [locale])
 
     //state
     const [ready, setReady] = useState(false)

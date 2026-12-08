@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import t from 't'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
-import { sharingUpdateUser } from 'data/actions/collections'
+import { sharingUpdateUser, sharingRemoveUser } from 'data/actions/collections'
 import { makeCollection, makeSharingByRole } from 'data/selectors/collections'
 
 import Header from 'co/navigation/header'
@@ -37,7 +37,12 @@ function SharingEdit({ route: { params={} }, navigation }) {
     ]
 
     const onSelect = role=>{
-        dispatch(sharingUpdateUser(params._id, params.userId, { role }))
+        //"remove" is a deletion, not a role the server understands
+        if (role == 'remove')
+            dispatch(sharingRemoveUser(params._id, params.userId))
+        else
+            dispatch(sharingUpdateUser(params._id, params.userId, { role }))
+
         navigation.goBack()
     }
 

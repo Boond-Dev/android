@@ -36,7 +36,7 @@ function OpenFont() {
             <FormSection><SectionText>{t.s('fontSize')}</SectionText></FormSection>
             <Form horizontal>
                 <Button
-                    disabled={font_size<=1}
+                    disabled={font_size<=0}
                     icon='subtract'
                     style={{flex:1, height: formElementHeight}}
                     onPress={onFontSizeDecrease} />

@@ -84,7 +84,8 @@ export default function(state, action={}){switch (action.type) {
 		if (space.query.search != search)
 			return state
 			
-		space = space.set('items', [])
+		//the space stores tags, not items: clearing 'items' left the failed list
+		space = space.set('tags', [])
 			.set('status', 'error')
 
 		return state.setIn(['spaces', action.spaceId],	space)

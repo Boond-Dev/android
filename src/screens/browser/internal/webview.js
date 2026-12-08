@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { useAnimatedStyle } from 'react-native-reanimated'
+import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { API_ENDPOINT_URL } from 'data/constants/app'
 import { useSelector } from 'react-redux'
 import { useTheme } from 'styled-components/native'
@@ -40,15 +40,28 @@ export default function OpenInternalWebView({ bookmark: { _id, link, type }, vie
         ref.current?.goBack()
     }), [navigation, canGoBack])
 
-    //progress
-    const [progress, setProgress] = useState(0)
+    //progress: the bar is animated on the UI thread, so the events no longer
+    //re-render the webview; state only changes when a boolean flips
+    const progress = useSharedValue(0)
+    const [loaded, setLoaded] = useState(false)
+    const canGoBackRef = useRef(false)
+
     const onLoadProgress = ({ nativeEvent })=>{
-        setCanGoBack(nativeEvent.canGoBack)
-        setProgress(nativeEvent.progress)
+        progress.value = nativeEvent.progress
+
+        if (canGoBackRef.current != nativeEvent.canGoBack) {
+            canGoBackRef.current = nativeEvent.canGoBack
+            setCanGoBack(nativeEvent.canGoBack)
+        }
+
+        const done = nativeEvent.progress == 1
+        if (loaded != done)
+            setLoaded(done)
     }
+
     const onError = useError(ref, navigation)
-    const progressStyle = useAnimatedStyle(() => ({transform: [{ scaleX: progress }]}))
-    const webViewStyle = progress == 1 && view == 'web' ? undefined : transparentStyle
+    const progressStyle = useAnimatedStyle(() => ({transform: [{ scaleX: progress.value }]}))
+    const webViewStyle = loaded && view == 'web' ? undefined : transparentStyle
 
     return (
         <HighlightWebView

@@ -64,24 +64,30 @@ export async function checkServer(raw, timeout = 8000) {
 	const url = normalizeServerUrl(raw)
 	const host = serverLabel(url)
 
+	// The body is read inside the same window: a server that answers with headers
+	// and then stalls cannot leave the first-launch check spinning forever.
 	const get = async (path) => {
 		const abort = new AbortController()
 		const timer = setTimeout(()=>abort.abort(), timeout)
 		try {
-			return await fetch(url + path, {
+			const res = await fetch(url + path, {
 				headers: withNativeHeaders({ Accept: 'application/json' }),
 				signal: abort.signal
 			})
+			const text = await res.text()
+
+			return { res, text }
 		} finally {
 			clearTimeout(timer)
 		}
 	}
 
 	try {
-		const res = await get('/version')
+		const { res, text } = await get('/version')
 		const type = (res.headers.get('Content-Type') || '').toLowerCase()
 		if (res.ok && type.includes('json')) {
-			const json = await res.json().catch(()=>null)
+			let json = null
+			try { json = JSON.parse(text) } catch (e) {}
 			if (json && json.name == 'boond') {
 				const version = String(json.version || '').replace(/^v/i, '')
 				if (version && compareVersions(version, MIN_SERVER_VERSION) < 0)
@@ -106,10 +112,11 @@ export async function checkServer(raw, timeout = 8000) {
 
 	//no /version: older server, or something else entirely
 	try {
-		const res = await get('/v1/user')
+		const { res, text } = await get('/v1/user')
 		const type = (res.headers.get('Content-Type') || '').toLowerCase()
 		if (type.includes('json')) {
-			const json = await res.json().catch(()=>null)
+			let json = null
+			try { json = JSON.parse(text) } catch (e) {}
 			if (json && typeof json == 'object' && ('result' in json || 'errorMessage' in json || 'error' in json || 'user' in json))
 				return { ok: true, url }
 		}

@@ -157,7 +157,9 @@ function storableImage(value, baseUrl, pageUrl) {
 	try {
 		const image = new URL(url)
 		const page = new URL(pageUrl)
-		if (image.protocol == 'http:' && image.hostname == page.hostname)
+
+		//only a page served over https can be assumed to have an https image host
+		if (image.protocol == 'http:' && page.protocol == 'https:' && image.hostname == page.hostname)
 			return 'https://' + url.slice('http://'.length)
 	} catch (e) {}
 

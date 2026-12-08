@@ -40,8 +40,11 @@ export const makeCollectionsSearch = ()=>createSelector(
 		return found.length ? 
 			_.orderBy(
 				found,
-				({ title }) => title.toLowerCase().indexOf(filter)+title.toLowerCase(),
-				'asc'
+				[
+					({ title }) => title.toLowerCase().indexOf(filter),
+					({ title }) => title.toLowerCase()
+				],
+				['asc', 'asc']
 			) : 
 			emptyArray
 	}

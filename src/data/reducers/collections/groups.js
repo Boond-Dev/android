@@ -54,9 +54,11 @@ export default function(state, action) {
 				return state
 			}
 			
+			//normalizeGroup builds 'g'+(index+1), so the index must be the new
+			//position, not the last group's
 			return state.set('groups', [...state.groups, normalizeGroup({
 				title: action.title
-			}, state.groups.length-1)])
+			}, state.groups.length)])
 		}
 
 		//Rename

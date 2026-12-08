@@ -1,4 +1,4 @@
-import { useMemo, useLayoutEffect } from 'react'
+import { useMemo, useLayoutEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 import { query } from 'data/selectors/bookmarks'
@@ -21,7 +21,13 @@ function SpaceScreen({ route: { params: { spaceId } }, navigation }) {
 
 	//effects
 	const dispatch = useDispatch()
-	useLayoutEffect(()=>{ dispatch(load(spaceId, { sort })) }, [spaceId, sort, dispatch])
+	const sortRef = useRef(sort)
+
+	useLayoutEffect(()=>{ sortRef.current = sort }, [sort])
+
+	//the sort itself reloads through the SPACE_CHANGE_SORT saga; depending on it
+	//here loaded the space twice
+	useLayoutEffect(()=>{ dispatch(load(spaceId, { sort: sortRef.current })) }, [spaceId, dispatch])
 	useLayoutEffect(()=>navigation.setOptions({ title }), [navigation, title])
 
 	return (

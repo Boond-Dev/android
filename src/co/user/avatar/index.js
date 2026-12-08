@@ -1,7 +1,10 @@
+import { useMemo } from 'react'
 import { Image } from './style'
 import Icon from 'co/icon'
 
 export default ({ avatar, width=24 })=>{
+    //a new {uri} object per render re-runs image resolution
+    const source = useMemo(()=>({ uri: avatar }), [avatar])
     if (!avatar)
         return (
             <Icon
@@ -13,7 +16,7 @@ export default ({ avatar, width=24 })=>{
 
     return (
         <Image 
-            source={{uri: avatar}}
+            source={source}
             width={width} />
     )
 }

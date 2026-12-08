@@ -4,6 +4,7 @@ export const normalizeUser = (user={})=>{
 	const clean = {
 		_id: 				user._id,
 		name:				user.name||'',
+		fullName:			user.fullName||'',
 		email: 				user.email||'',
 		emailConfirmed:		user.emailConfirmed ? true : false,
 		password: 			Boolean(user.password)||false,

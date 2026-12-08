@@ -1,10 +1,15 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Animated, StyleSheet, Text } from 'react-native'
 
 // Boond: success feedback that does not need a tap. Screens render it while
 // `message` is set and clear it from onHide.
 export default function Toast({ message, onHide, duration = 2800 }) {
 	const opacity = useMemo(()=>new Animated.Value(0), [])
+	const hide = useRef(onHide)
+
+	//the callback is inline at the call site: keeping it in a ref stops every
+	//parent render from restarting the countdown
+	useEffect(()=>{ hide.current = onHide }, [onHide])
 
 	useEffect(()=>{
 		if (!message)
@@ -15,11 +20,15 @@ export default function Toast({ message, onHide, duration = 2800 }) {
 
 		const timer = setTimeout(()=>{
 			Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true })
-				.start(()=>{ if (typeof onHide == 'function') onHide() })
+				.start(({ finished })=>{
+					//a cancelled animation belongs to an older message
+					if (finished && typeof hide.current == 'function')
+						hide.current()
+				})
 		}, duration)
 
 		return ()=>clearTimeout(timer)
-	}, [message, duration, opacity, onHide])
+	}, [message, duration, opacity])
 
 	if (!message)
 		return null

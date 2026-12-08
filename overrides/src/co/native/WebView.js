@@ -30,8 +30,17 @@ export const WebView = styled(NativeWebView).attrs(({ source, onShouldStartLoadW
 			!onShouldStartLoadWithRequest(r))
 			return false
 
-		if (new URL(r.url).hostname != new URL(source.uri).hostname){
-			Linking.openURL(r.url)
+		//about:, data: and malformed URLs have no hostname, and a source can lack
+		//`uri`: treat anything unparseable as external instead of throwing
+		let sameHost = false
+		try{
+			sameHost = new URL(r.url).hostname == new URL(source?.uri || '').hostname && !!new URL(r.url).hostname
+		}catch(e){
+			sameHost = false
+		}
+
+		if (!sameHost){
+			Linking.openURL(r.url).catch(()=>{})
 			return false
 		}
 

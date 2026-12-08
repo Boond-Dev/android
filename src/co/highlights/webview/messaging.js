@@ -1,15 +1,32 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 /*
     const onMessage = useMessageEffect((type, payload)=>{})
 */
 export function useMessageEffect(onMessage) {
-    return ({ nativeEvent })=>{
-        const data = JSON.parse(nativeEvent.data)
-        if (typeof data != 'object' || typeof data.type != 'string') return
+    //react-native-webview re-subscribes its emitter when the handler identity
+    //changes, which happened on every render
+    const handler = useRef(onMessage)
+
+    useEffect(()=>{ handler.current = onMessage }, [onMessage])
+
+    return useCallback(({ nativeEvent })=>{
+        // The page decides what it posts, so this can be anything: not JSON, a
+        // bare null, an array. Only a well-formed message is acted on.
+        let data
+        try{
+            data = JSON.parse(nativeEvent?.data)
+        }catch(e){
+            return
+        }
+
+        if (!data || typeof data != 'object' || typeof data.type != 'string') return
+
         const { type, payload } = data
-        onMessage(type, payload)
-    }
+
+        if (typeof handler.current == 'function')
+            handler.current(type, payload)
+    }, [])
 }
 
 /*

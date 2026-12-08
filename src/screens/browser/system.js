@@ -11,9 +11,9 @@ export default async function SystemBrowser({ bookmark }) {
 
         //open files on android in a specific way
         if (Platform.OS == 'android' && fileType)
-            return openFileUrl(link, fileType == 'auto' ? '' : fileType)
+            return await openFileUrl(link, fileType == 'auto' ? '' : fileType)
 
-        return Linking.openURL(link)
+        return await Linking.openURL(link)
     } catch(e) {
         Alert.alert(t.s('error'), e.toString())
     }

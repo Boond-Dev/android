@@ -9,7 +9,9 @@ const getMatchOr = createSelector(
         (state, spaceId, filter, fullquery)=>fullquery
     ],
     (spaceId, filter, fullquery='')=>{
-        const tokens = (fullquery.match(/\s/g) || []).filter(t=>(t||'').trim()).length
+        //counting whitespace characters always yielded zero: the option never
+        //appeared however many words were typed
+        const tokens = (fullquery.trim().match(/\S+/g) || []).length
 
         if (tokens <= 1) return emptyArray
         if (fullquery.includes('match:OR')) return emptyArray

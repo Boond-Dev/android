@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking } from 'react-native'
 import { useLinkTo } from '@react-navigation/native'
 import NavigationContainer from 'co/navigation/container'
@@ -36,19 +36,37 @@ function Routes({ logged }) {
     // not exist on the signed-out navigator, so an early link would throw instead
     // of being ignored.
     const linkTo = useLinkTo()
+    const initialLinkRead = useRef(false)
+    const pendingLink = useRef(null)
+
     useEffect(()=>{
         const open = url=>{
-            if (!url || !logged)
+            if (!url)
                 return
 
             const path = String(url).replace(/^(boond|rnio):\/\/?/i, '')
             if (!path)
                 return
 
+            //remember a link that arrived before sign-in instead of dropping it
+            if (!logged) {
+                pendingLink.current = path
+                return
+            }
+
             try { linkTo(path) } catch (e) {}
         }
 
-        Linking.getInitialURL().then(open).catch(()=>{})
+        if (!initialLinkRead.current) {
+            initialLinkRead.current = true
+            Linking.getInitialURL().then(open).catch(()=>{})
+        } else if (logged && pendingLink.current) {
+            const path = pendingLink.current
+            pendingLink.current = null
+
+            try { linkTo(path) } catch (e) {}
+        }
+
         const subscription = Linking.addEventListener('url', ({ url })=>open(url))
 
         return ()=>subscription.remove()

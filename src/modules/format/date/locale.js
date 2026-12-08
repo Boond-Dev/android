@@ -7,16 +7,17 @@ const localCodes = {
     'zh-Hant': 'zhTW'
 }
 
-const obj = {
-    get locale() {
-        if (typeof _cache[t.locale] == 'undefined')
-            _cache[t.locale] = require('date-fns/locale')[localCodes[t.locale]||t.locale] || null
+// Resolved on each call: reading the getter once at import time snapshotted the
+// language before the persisted choice was applied.
+export function getLocale() {
+    if (typeof _cache[t.locale] == 'undefined')
+        _cache[t.locale] = require('date-fns/locale')[localCodes[t.locale]||t.locale] || null
 
-        return _cache[t.locale]
-    }
+    return _cache[t.locale]
 }
-const locale = obj.locale
 
-export {
-    locale
+export const locale = {
+    get code() {
+        return getLocale()
+    }
 }

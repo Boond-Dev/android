@@ -23,13 +23,17 @@ export default function CollectionSharingAddView({ _id, sharingSendInvites }) {
 			_id,
             role,
             async(url)=>{
-				share.open({
-					title: t.s('invite'),
-					url,
-					failOnCancel: false
-				})
-
-                setLoading(false)
+				try{
+					await share.open({
+						title: t.s('invite'),
+						url,
+						failOnCancel: false
+					})
+				}catch(e){
+					//dismissing the sheet is not an error
+				}finally{
+					setLoading(false)
+				}
             },
             (error)=>{
 				Alert.alert(t.s('server'), String(error))

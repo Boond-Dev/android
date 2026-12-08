@@ -35,8 +35,17 @@ export default function SelectModeActions({ spaceId, navigation }) {
             [
                 { text: t.s('clickToMakeScreenshot'), onPress: ()=>dispatch(screenshotSelected(spaceId)) },
                 { text: t.s('addToFavorites'), onPress: ()=>dispatch(importantSelected(spaceId)) },
-                { text: t.s('removeFromFavorites'), style: 'destructive', onPress: ()=>dispatch(importantSelected(spaceId, false)) },
-                { text: t.s('cancel'), style: 'cancel' }
+                // Android keeps only three buttons, so the second favourite action
+                // moved one level down instead of being dropped
+                { text: t.s('more'), onPress: ()=>Alert.alert(
+                    countLabel,
+                    null,
+                    [
+                        { text: t.s('removeFromFavorites'), style: 'destructive', onPress: ()=>dispatch(importantSelected(spaceId, false)) },
+                        { text: t.s('cancel'), style: 'cancel' }
+                    ],
+                    { cancelable: true }
+                ) }
             ],
             { cancelable: true }
         )

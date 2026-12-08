@@ -64,39 +64,42 @@ function* actualizeCollectionCount({ ignore, spaceId, movedFromSpaceId }) {
 		collections.push(...(Array.isArray(movedFromSpaceId) ? movedFromSpaceId : [movedFromSpaceId]))
 
 	const operations = []
-	
-	//affected collections
-	for(const _id of collections){
-		if (_id<=0) continue
 
-		const { item={}, result=false } = yield call(Api.get, `collection/${_id}`)
+	try{
+		//affected collections
+		for(const _id of collections){
+			if (_id<=0) continue
 
-		if (result)
-			operations.push(put({
-				type: COLLECTION_UPDATE_COUNT,
-				_id,
-				count: item.count
-			}))
-	}
+			const { item={}, result=false } = yield call(Api.get, `collection/${_id}`)
 
-	//system collections
-	const { items={}, result=false } = yield call(Api.get, 'user/stats')
-	if (result)
-		operations.push(
-			...items.map(({_id, count})=>
-				put({
+			if (result)
+				operations.push(put({
 					type: COLLECTION_UPDATE_COUNT,
 					_id,
-					count
-				})
+					count: item.count
+				}))
+		}
+
+		//system collections
+		const { items={}, result=false } = yield call(Api.get, 'user/stats')
+		if (result)
+			operations.push(
+				...items.map(({_id, count})=>
+					put({
+						type: COLLECTION_UPDATE_COUNT,
+						_id,
+						count
+					})
+				)
 			)
-		)
 
-	//run
-	if (operations.length)
-		yield all(operations)
+		//run
+		if (operations.length)
+			yield all(operations)
+	} catch (e) {
+		//a failed count is cosmetic: it must not restart every collection saga
+	}
 }
-
 export function* createCollection({obj={}, ignore=false, after, fromBlank=false, onSuccess, onFail}) {
 	if (ignore)
 		return;
@@ -331,10 +334,13 @@ function* uploadCover({ _id=0, cover, ignore=false, onSuccess, onFail }) {
 	try{
 		const { item={} } = yield call(Api.upload, `collection/${_id}/cover`, { cover }, { timeout: 0 })
 
+		//the upload already answers with the updated collection: applying it
+		//directly beats sending an empty PUT just to read it back
 		yield put({
-			type: COLLECTION_UPDATE_REQ,
+			type: COLLECTION_UPDATE_SUCCESS,
 			_id,
-			item: item,
+			item,
+			changedFields: ['cover'],
 			onSuccess, onFail
 		});
 	} catch (error) {

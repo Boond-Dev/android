@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import t from 't'
 import PropTypes from 'prop-types'
 import _ from 'lodash-es'
+import { Alert } from 'react-native'
 import { useSelector, useDispatch } from 'react-redux'
 import { moveSelected } from 'data/actions/bookmarks'
 import { makeSelectMode } from 'data/selectors/bookmarks'
@@ -19,9 +20,23 @@ function BookmarksMoveSelected({ route: { params={} }, navigation }) {
 	const getSelectMode = useMemo(()=>makeSelectMode(), [])
 	const { all, ids } = useSelector(state=>getSelectMode(state, params.spaceId))
 
+	const busy = useRef(false)
+
 	const onItemPress = ({ _id })=>{
-		dispatch(moveSelected(params.spaceId, _id))
-		navigation.goBack()
+		//a fast second tap used to dispatch twice and pop twice
+		if (busy.current)
+			return
+
+		busy.current = true
+		dispatch(moveSelected(
+			params.spaceId,
+			_id,
+			()=>navigation.goBack(),
+			error=>{
+				busy.current = false
+				Alert.alert(t.s('error'), error?.message || t.s('server'))
+			}
+		))
 	}
 
 	return (

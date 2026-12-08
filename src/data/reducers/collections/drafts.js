@@ -59,14 +59,21 @@ export default function(state, action) {switch (action.type) {
 	}
 
 	//Saving/Removing
-	case COLLECTION_UPDATE_REQ:
+	case COLLECTION_UPDATE_REQ:{
+		//changedFields stay until the save lands: clearing them here lost the edit
+		//when the request failed, and wiped pending fields on unrelated quiet
+		//updates (expand, reorder) of an open draft
+		return state
+			.setIn(['drafts', action._id, 'status'], 'saving')
+	}
+
 	case COLLECTION_REMOVE_REQ:{
 		return state
 			.setIn(['drafts', action._id, 'status'], 'saving')
 			.setIn(['drafts', action._id, 'changedFields'], [])
 	}
 
-	//Error Saving/Removing
+	//Error Saving/Removing: the fields are still pending, so a retry sends them
 	case COLLECTION_UPDATE_ERROR:
 	case COLLECTION_REMOVE_ERROR:{
 		return state
@@ -84,7 +91,9 @@ export default function(state, action) {switch (action.type) {
 					state = state.setIn(['drafts', action._id, 'item', field], updatedItem[field])
 			})
 
-			state = state.setIn(['drafts', action._id, 'status'], 'loaded')
+			state = state
+				.setIn(['drafts', action._id, 'status'], 'loaded')
+				.setIn(['drafts', action._id, 'changedFields'], [])
 		}
 
 		return state

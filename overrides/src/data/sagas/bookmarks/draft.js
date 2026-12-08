@@ -33,8 +33,8 @@ function* draftLoad({ newOne, ignore=false, ...draft }) {
 
 		let _id, link
 
-		//Known exact bookmark id
-		if (Number.isInteger(parseInt(draft._id)))
+		//Known exact bookmark id: "123.com" is a link, not id 123
+		if (/^\d+$/.test(String(draft._id)))
 			_id = draft._id
 		//Need to find out by link only
 		else {
@@ -193,7 +193,7 @@ function* enrichCreated({ draft, item, overrideEmpty }) {
 		if (parsed.type && !item.type)
 			changed.type = parsed.type
 
-		if (!Object.keys(changed))
+		if (!Object.keys(changed).length)
 			return
 
 		//set changes

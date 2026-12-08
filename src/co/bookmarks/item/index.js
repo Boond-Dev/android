@@ -42,7 +42,7 @@ function BookmarkItemContainer({ bookmarkId, spaceId, navigation, ...etc }) {
 		dispatch(oneRemove(item._id, ()=>{}, error=>Alert.alert(t.s('error'), error?.message)))
 
 	const onShare = ()=>
-		share(item)
+		share(item).catch(()=>{})
 
 	const onMove = ()=>
 		navigation.navigate('bookmark/path', { _id: item._id })

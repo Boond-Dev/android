@@ -6,7 +6,7 @@ export function fileSize(_val=0) {
     if (val < 1000){
         style = 'byte'
     }
-    if (val < 1000000){
+    else if (val < 1000000){
         style = 'kilobyte'
         val = val / 1000
     }

@@ -1,4 +1,4 @@
-import { useState, useImperativeHandle } from 'react'
+import { useState, useImperativeHandle, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import _ from 'lodash-es'
 import t from 't'
@@ -15,22 +15,23 @@ export default function TagsPicker({ ref, ...props }) {
 	const navigation = useNavigation()
 	const [value, setValue] = useState('')
 
-	const onAdd = (name)=>{
+	//passed to memoised rows: keep them stable for as long as their inputs are
+	const onAdd = useCallback((name)=>{
 		onChange(_.uniq([
 			...selected, 
-			...name.split(',').map(t=>t.trim()).filter(t=>t)
+			...name.split(',').map(tag=>tag.trim()).filter(tag=>tag)
 		]))
 		setValue('')
-	}
+	}, [onChange, selected])
 
-	const onRemove = (name)=>
-		onChange(_.without(selected, name))
+	const onRemove = useCallback((name)=>
+		onChange(_.without(selected, name)), [onChange, selected])
 
-	const onToggle = (name)=>
-		selected.includes(name) ? onRemove(name) : onAdd(name)
+	const onToggle = useCallback((name)=>
+		selected.includes(name) ? onRemove(name) : onAdd(name), [selected, onRemove, onAdd])
 
-	const onEdit = (tagName)=>
-		navigation.navigate('tag/edit', { tagName })
+	const onEdit = useCallback((tagName)=>
+		navigation.navigate('tag/edit', { tagName }), [navigation])
 
 	const onFieldSubmit = ()=>{
 		if (!value)
@@ -44,7 +45,8 @@ export default function TagsPicker({ ref, ...props }) {
 		addPending: ()=>{
 			if (value)
 				onAdd(value)
-		}
+		},
+		pending: ()=>value
 	}))
 
 	const onFieldChange = (value)=>{

@@ -45,7 +45,9 @@ class ExtensionModule(reactContext: ReactApplicationContext) : ReactContextBaseJ
             val intentType = intent?.type
 
             if (Intent.ACTION_SEND == intentAction && intentType != null) {
-                if ("text/plain" == intentType || "text/url" == intentType) {
+                // the manifest advertises text/*, so a text/html share has to
+                // arrive here too; it used to fall into the EXTRA_STREAM branch
+                if (intentType.startsWith("text/")) {
                     val subject = intent.getStringExtra(Intent.EXTRA_TITLE) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
                     val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
                     values.pushMap(Utils.extractUrl(subject, text))

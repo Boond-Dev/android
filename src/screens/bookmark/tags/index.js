@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { Alert } from 'react-native'
 import t from 't'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
@@ -39,11 +40,25 @@ function BookmarkTagsScreen({ route: { params={} }, navigation }) {
 	)
 
 	const picker = useRef(null)
+	const saving = useRef(false)
 
 	const onSubmit = async()=>{
-		picker.current?.addPending()
-		await onSave()
-		navigation.goBack()
+		//the keyboard send key can fire while a save is running: the second commit
+		//would be ignored and still pop the screen
+		if (saving.current)
+			return
+
+		saving.current = true
+
+		try{
+			picker.current?.addPending()
+			await onSave()
+			navigation.goBack()
+		}catch(error){
+			Alert.alert(t.s('error'), error?.message || t.s('server'))
+		}finally{
+			saving.current = false
+		}
 	}
 
 	if (status == 'loading')

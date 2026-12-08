@@ -1,26 +1,21 @@
 import t from 't'
-import { Linking } from 'react-native'
+import { Alert, Linking } from 'react-native'
 
-export default function useError(ref, navigation) {
+// There is no 'overlay' route in this app, so the old implementation navigated
+// nowhere and a failed page load was silent. A dialog is the smallest surface
+// that actually works here.
+export default function useError(ref) {
     return ({ nativeEvent })=>{
-        navigation.navigate('overlay', {
-            screen: 'confirm',
-            params: {
-                type: 'warning',
-                message: `Unable to open ${nativeEvent.url}\n${nativeEvent.description}`,
-                buttons: [t.s('openInBrowser'), t.s('tryAgain')],
-                callback: (pressed)=>{
-                    switch (pressed) {
-                        case 0:
-                            Linking.openURL(nativeEvent.url)
-                            break;
-                    
-                        case 1:
-                            ref.current?.reload()
-                            break;
-                    }
-                }
-            }
-        })
+        const { url, description } = nativeEvent
+
+        Alert.alert(
+            t.s('error'),
+            `Unable to open ${url}\n${description || ''}`,
+            [
+                { text: t.s('cancel'), style: 'cancel' },
+                { text: t.s('openInBrowser'), onPress: ()=>Linking.openURL(url).catch(()=>{}) },
+                { text: t.s('tryAgain'), onPress: ()=>ref.current?.reload() }
+            ]
+        )
     }
 }
