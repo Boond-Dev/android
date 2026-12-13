@@ -14,10 +14,16 @@ New here? Start with [START_HERE.md](START_HERE.md).
 
 Boond Android is a Boond-branded client based on
 [`raindropio/android`](https://github.com/raindropio/android). It connects to a
-self-hosted Boond server and uses the Boond name, colours, logo, and launcher icons.
+self-hosted [Boond server](https://github.com/Boond-Dev/server) and uses the Boond
+name, colours, logo, and launcher icons.
+
+**It only works with a Boond server.** The URL entered on first launch must point at
+a running Boond instance; other Raindrop.io servers are not supported. The
+[server repository](https://github.com/Boond-Dev/server) covers deployment and
+configuration.
 
 - Repository: https://github.com/Boond-Dev/android
-- Server: https://github.com/Boond-Dev/boond
+- Server: https://github.com/Boond-Dev/server
 - Package: `com.boond.app`
 - Privacy policy: [PRIVACY.md](PRIVACY.md)
 
@@ -59,7 +65,7 @@ private in it.
 
 ## First launch
 
-The app asks for a server URL before sign-in:
+The app asks for the URL of your Boond server before sign-in:
 
 ```text
 https://boond.example.com
