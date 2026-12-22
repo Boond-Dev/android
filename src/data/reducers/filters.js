@@ -36,6 +36,9 @@ export default function(state = initialState, action={}){switch (action.type) {
 
 		let space = state.spaces[spaceId] || blankSpace
 
+		action.requestId = (space.requestId || 0) + 1
+		space = space.set('requestId', action.requestId)
+
 		//changed
 		if (space.query.search != search){
 			//keep old results when user searching further
@@ -44,13 +47,13 @@ export default function(state = initialState, action={}){switch (action.type) {
 
 			//reset lastAction/version
 			space = space
+				.set('query', { search })
+				.set('status', 'loading')
 				.set('lastAction', '')
 				.set('version', '')
-
-			return state.setIn(['spaces', action.spaceId],	space)
 		}
 
-		return state
+		return state.setIn(['spaces', spaceId], space)
 	}
 
 	case FILTERS_LOAD_REQ:{
@@ -59,8 +62,8 @@ export default function(state = initialState, action={}){switch (action.type) {
 		let space = state.spaces[spaceId] || blankSpace
 
 		//nothing changed
-		if (space && 
-			space.lastAction == lastAction && 
+		if (space.status == 'loaded' &&
+			space.lastAction == lastAction &&
 			space.version == version){
 			action.ignore = true
 			return state
@@ -71,10 +74,10 @@ export default function(state = initialState, action={}){switch (action.type) {
 			.set('version', version)
 			.set('status', 'loading')
 			.set('query', { search })
-		
+
 		return state.setIn(['spaces', action.spaceId],	space)
 	}
-	
+
 	case FILTERS_LOAD_SUCCESS:{
 		const { spaceId, items, query: { search = '' } } = action
 
@@ -95,11 +98,11 @@ export default function(state = initialState, action={}){switch (action.type) {
 		const { spaceId, query: { search = '' } } = action
 
 		let space = (state.spaces[spaceId] || blankSpace)
-		
+
 		//prevent override
 		if (space.query.search != search)
 			return state
-		
+
 		space = space
 			.set('items', [])
 			.set('status', 'error')

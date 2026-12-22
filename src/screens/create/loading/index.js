@@ -1,11 +1,22 @@
+import t from 't'
 import { Backdrop, Text } from './style'
 import { ActivityIndicator } from 'co/native'
 
-export default function CreateLoading({ status }) {
+export default function CreateLoading({ status, children }) {
+    const busy = status == 'loading' || status == 'saving'
+    const label = {
+        loading: 'loading',
+        saving: 'boondSaving',
+        existing: 'boondAlreadySaved',
+        removed: 'boondAlreadyTrashed',
+        loaded: 'boondSaved',
+        partial: 'saveError'
+    }[status]
     return (
         <Backdrop>
-            <ActivityIndicator />
-            <Text>{status == 'loading' || status == 'saving' ? 'Saving...' : 'Saved!'}</Text>
+            {busy && <ActivityIndicator />}
+            <Text accessibilityLiveRegion='polite'>{t.s(label || 'saveError')}</Text>
+            {children}
         </Backdrop>
     )
 }

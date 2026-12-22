@@ -49,6 +49,14 @@ export default function(state, action) {switch (action.type) {
 
 		let draft = state.drafts[_id] || blankDraft
 
+		// Reopening a pending editor must not overwrite changes with the cached item.
+		if (draft.status == 'saving' || (draft.item._id && draft.changedFields.length)) {
+			action.ignore = true
+			return state
+		}
+		if (newOne?.autoCreate)
+			draft = blankDraft
+
 		//get data from already loaded bookmarks
 		if (state.elements[_id] && state.meta[_id])
 			draft = draft
@@ -119,10 +127,13 @@ export default function(state, action) {switch (action.type) {
 		const { _id } = action
 		let draft = state.drafts[_id]
 
-		//ignore when saving/loading/etc or when bookmark is not changed (and not new)
+		if (draft?.status == 'saving') {
+			action.waitForSave = true
+			return state
+		}
+
 		if (!draft ||
 			draft.status == 'idle' ||
-			draft.status == 'saving' ||
 			draft.status == 'loading' ||
 			(draft.item._id && !draft.changedFields.length)){
 			action.ignore = true
@@ -147,18 +158,23 @@ export default function(state, action) {switch (action.type) {
 
 		return state
 			.setIn(['drafts', draft, 'status'], 'saving')
+			.setIn(['drafts', draft, 'creating'], action.obj)
 	}
 
 	case BOOKMARK_CREATE_SUCCESS:{
 		const { draft, item } = action
 		if (!draft || !state.drafts[draft]) return state
 
+		const current = state.drafts[draft]
+		const pending = current.changedFields.filter(key=>current.item[key] !== current.creating?.[key])
 		return state
 			.setIn(['drafts', draft, 'status'], 'loaded')
+			.setIn(['drafts', draft, 'creating'], undefined)
+			.setIn(['drafts', draft, 'changedFields'], pending)
 			.setIn(['drafts', draft, 'error'], undefined)
 			.setIn(['drafts', draft, 'item'],
 				state.drafts[draft].item.merge(
-					_.omit(normalizeBookmark(item, {flat: false}), state.drafts[draft].changedFields)
+					_.omit(normalizeBookmark(item, {flat: false}), pending)
 				)
 			)
 	}
@@ -174,6 +190,7 @@ export default function(state, action) {switch (action.type) {
 
 		return state
 			.setIn(['drafts', draft, 'status'], 'error')
+			.setIn(['drafts', draft, 'creating'], undefined)
 			.setIn(['drafts', draft, 'error'], error)
 	}
 
@@ -181,6 +198,10 @@ export default function(state, action) {switch (action.type) {
 	case BOOKMARK_UPDATE_REQ:
 	case BOOKMARK_REMOVE_REQ:{
 		const { _id } = action
+		if (action.draftSnapshot)
+			return state
+				.setIn(['drafts', action.draftSnapshot.key, 'status'], 'saving')
+				.setIn(['drafts', action.draftSnapshot.key, 'updating'], true)
 		
 		for(const key in state.drafts)
 			if (state.drafts[key].item && state.drafts[key].item._id == _id)
@@ -194,6 +215,10 @@ export default function(state, action) {switch (action.type) {
 	case BOOKMARK_UPDATE_ERROR:
 	case BOOKMARK_REMOVE_ERROR:{
 		const { _id } = action
+		if (action.draftSnapshot)
+			return state
+				.setIn(['drafts', action.draftSnapshot.key, 'status'], 'errorSaving')
+				.setIn(['drafts', action.draftSnapshot.key, 'updating'], false)
 	
 		for(const key in state.drafts)
 			if (state.drafts[key].item && state.drafts[key].item._id == _id)
@@ -213,12 +238,21 @@ export default function(state, action) {switch (action.type) {
 				if (!draft || !draft.item ||
 					draft.item._id != item._id) continue
 
-				//override only fields that have been saved
+				// Only acknowledge values sent by this draft. A newer edit (including
+				// to the same field) must survive an older response.
+				const snapshot = action.draftSnapshot
+				if (draft.updating && String(snapshot?.key) != key) continue
+				const pending = snapshot && String(snapshot.key) == key
+					? draft.changedFields.filter(field=>
+						!Object.prototype.hasOwnProperty.call(snapshot.fields, field) ||
+						draft.item[field] !== snapshot.fields[field])
+					: draft.changedFields
 				draft = draft
 					.set('item', draft.item.merge(
-						_.omit(normalizeBookmark(item, {flat: false}), draft.changedFields)
+						_.omit(normalizeBookmark(item, {flat: false}), pending)
 					))
-					.set('changedFields', [])
+					.set('changedFields', pending)
+					.set('updating', false)
 
 				draft = draft.set('status', parseInt(draft.item.collectionId)!=-99 ? 'loaded' : 'removed')
 

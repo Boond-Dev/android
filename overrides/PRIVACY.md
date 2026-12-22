@@ -20,13 +20,15 @@ analytics, advertising or crash-reporting SDKs. Your data lives on your server.
 | Session cookie | issued by your server when you sign in; authenticates requests | the app's cookie store |
 | Preferences and caches | theme, language, view options, cached lists | app-private storage |
 
-Uninstalling the app removes this local state. Signing out revokes the session on
-your server and clears the stored cookie.
+Uninstalling the app removes this local state. Signing out invalidates the local
+session and clears the shared cookie store, including sites visited in the in-app
+browser. Boond also requests remote sign-out. If your server is unreachable,
+the remote session may remain active. The app blocks sign-in until pending cookie
+cleanup succeeds.
 
 ## What the app sends to your server
 
-Once you enter a server address, the app talks to that address and nowhere else.
-It sends:
+The app sends the following to the server you configure.
 
 - the email address and password you type at sign-in (over the connection you
   configured);
@@ -47,13 +49,16 @@ is nothing for us to collect.
 
 The default build also contains no third-party analytics, advertising,
 attribution or crash-reporting SDKs, and no push-notification service: the app
-never talks to Firebase or Google. The only network destinations the app can
-reach are:
+never talks to Firebase or Google. The app contacts your configured server and the websites
+you open or bookmark. It can also contact sites hosting embedded content or
+cover images. To prepare a bookmark, the phone may automatically request
+the linked page, following redirects, without using your browsing cookies.
+It can send the title, excerpt, content type and media URLs to your server.
+The server provides the favicon and screenshot endpoints.
 
-1. the server address you configure;
-2. websites you bookmark or open in the in-app browser or reader.
-
-Page thumbnails and favicons are fetched by **your server**, not by your device.
+When you choose **Check for updates**, the app contacts GitHub's release API
+directly. GitHub receives your network address and request headers. The update
+check sends no bookmark data or sign-in credentials.
 
 ## Permissions
 

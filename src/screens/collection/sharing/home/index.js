@@ -75,7 +75,7 @@ function CollectionSharingView({ route: { params={} }, navigation }) {
                     break
                 }
             break
-        
+
             case 'member':
             case 'viewer':
                 navigation.navigate('collection/sharing/edit', {
@@ -91,14 +91,14 @@ function CollectionSharingView({ route: { params={} }, navigation }) {
 
     return (
         <Wrap>
-            <SimpleSectionList 
+            <SimpleSectionList
                 sections={sections}
                 actions={count && collection.author && actions}
                 ListEmptyComponent={<Empty _id={params._id} />}
                 onItemPress={onItemPress}
                 {...users} />
 
-            <Fab icon='user-add' onPress={onAddTap} />
+            <Fab accessibilityLabel={t.s('invite')} icon='user-add' onPress={onAddTap} />
         </Wrap>
     )
 }

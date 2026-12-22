@@ -1,4 +1,4 @@
-import { 
+import {
 	USER_LOAD_REQ, USER_LOAD_SUCCESS, USER_LOAD_ERROR,
 	USER_UPDATE_REQ, USER_UPDATE_SUCCESS, USER_UPDATE_ERROR,
 	USER_AVATAR_UPLOAD_REQ,
@@ -17,7 +17,7 @@ import { REHYDRATE } from 'redux-persist/src/constants'
 import { COLLECTIONS_LOAD_SUCCESS } from '../constants/collections'
 
 import Immutable from 'seamless-immutable'
-import { 
+import {
 	normalizeUser,
 	blankCurrent,
 	blankSubscription
@@ -25,10 +25,10 @@ import {
 
 export default function(state = initialState, action){switch (action.type) {
 	case REHYDRATE:{
-		const { 
-			current, 
-			subscription, 
-			status 
+		const {
+			current,
+			subscription,
+			status
 		} = action.payload && action.payload.user||{}
 
 		if (!current)
@@ -40,7 +40,7 @@ export default function(state = initialState, action){switch (action.type) {
 
 		if (subscription && !subscription.loading)
 			state = state.set('subscription', subscription)
-			
+
 		return state
 			.set('fromCache', true)
 			.set('current', current)
@@ -53,7 +53,7 @@ export default function(state = initialState, action){switch (action.type) {
 			action.ignore = true
 			return state;
 		}
-		
+
 		return setSpecificStatus(state)
 	}
 
@@ -119,6 +119,7 @@ export default function(state = initialState, action){switch (action.type) {
 
 		//nothing changed
 		if (state.status.authorized == 'yes' &&
+			state.current?._id == action?.user?._id &&
 			state.current?.lastUpdate == action?.user?.lastUpdate)
 			return state
 

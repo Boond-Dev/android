@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import t from 't'
-import { StyleSheet, Text } from 'react-native'
+import { Alert, StyleSheet, Text } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { user as getUser } from 'data/selectors/user'
 import { API_ENDPOINT_URL } from 'data/constants/app'
+import { raw } from 'data/modules/nativeFetch'
+import { deletionOutcome } from 'data/modules/settingsChecks'
+import { getSessionId } from 'data/modules/session'
+import PreventClose from 'co/navigation/preventClose'
+import { refresh } from 'data/actions/user'
 import { USER_NOT_AUTHORIZED } from 'data/constants/user'
-import { withNativeHeaders } from 'data/modules/headers'
 
 import { ScrollForm, Form, FormSection, Input, InputPassword } from 'co/form'
 import { SectionText } from 'co/style/section'
@@ -15,14 +19,7 @@ import Button, { Buttons } from 'co/button'
 // exposes POST /v1/user/remove (the same endpoint its own account page posts to):
 // form fields `confirm=DELETE`, `password` and, when 2FA is on, `code`. It revokes
 // every session and clears the cookie, so the app can simply drop its own state.
-async function errorMessageOf(res) {
-	try {
-		const json = await res.json()
-		return json.errorMessage || json.error || `HTTP ${res.status}`
-	} catch (e) {
-		return `HTTP ${res.status}`
-	}
-}
+const unknownOutcome = 'Deletion could not be confirmed. Check with your server administrator before trying again.'
 
 function SettingsProfileDelete({ navigation }) {
 	const dispatch = useDispatch()
@@ -35,12 +32,24 @@ function SettingsProfileDelete({ navigation }) {
 	const [busy, setBusy] = useState(false)
 	const [problem, setProblem] = useState('')
 
+	const submitting = useRef(false)
 	const ready = confirm.trim().toUpperCase() == 'DELETE' && (!!password || !user.password) && (!tfaEnabled || !!code.trim())
 
+	const reconcile = ()=>{
+		setConfirm('')
+		setPassword('')
+		setCode('')
+		setProblem(unknownOutcome)
+		Alert.alert(t.s('boondDeleteAccount'), unknownOutcome)
+		dispatch(refresh())
+	}
+
 	const onDelete = async ()=>{
-		if (!ready || busy)
+		if (!ready || busy || submitting.current)
 			return
 
+		const session = getSessionId()
+		submitting.current = true
 		setBusy(true)
 		setProblem('')
 
@@ -51,40 +60,32 @@ function SettingsProfileDelete({ navigation }) {
 				code ? 'code=' + encodeURIComponent(code.trim()) : ''
 			].filter(Boolean).join('&')
 
-			const res = await fetch(API_ENDPOINT_URL + 'user/remove', {
+			const endpoint = API_ENDPOINT_URL + 'user/remove'
+			const res = await raw(endpoint, {
 				method: 'POST',
-				credentials: 'include',
-				headers: withNativeHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+				retries: 0,
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
 				body
 			})
-
-			// A non-2xx answer is never a success: a 502 page or an expired-session
-			// redirect used to fall through and wipe the local state while the
-			// account still existed.
-			if (!res.ok)
-				throw new Error(await errorMessageOf(res))
-
-			//the endpoint redirects to the web app on success; an error answers JSON
-			const type = (res.headers.get('Content-Type') || '').toLowerCase()
-			if (type.includes('json')) {
-				const json = await res.json().catch(()=>({}))
-				if (json.error || json.result === false)
-					throw new Error(json.errorMessage || json.error || 'Could not delete the account')
+			const outcome = await deletionOutcome(res, endpoint)
+			if (session != getSessionId()) return
+			if (!outcome.confirmed) {
+				if (typeof outcome.error == 'string') setProblem(outcome.error)
+				else reconcile()
+				return
 			}
-
-			dispatch({ type: 'RESET' })
 			dispatch({ type: USER_NOT_AUTHORIZED })
-		}catch(error){
-			if (!error?.message || error.message == 'Failed to fetch')
-				setProblem('The server could not be reached. The account was not deleted.')
-			else
-				setProblem(error.message)
+		}catch {
+			if (session == getSessionId()) reconcile()
+		}finally{
+			submitting.current = false
 			setBusy(false)
 		}
 	}
 
 	return (
 		<ScrollForm>
+			{busy && <PreventClose />}
 			<FormSection><SectionText>{t.s('deleteAccount') || 'Delete account'}</SectionText></FormSection>
 
 			<Text style={styles.warning}>
@@ -132,7 +133,8 @@ function SettingsProfileDelete({ navigation }) {
 					title={busy ? t.s('boondDeleting') : t.s('boondDeleteAccount')}
 					onPress={onDelete} />
 				<Button
-					title={t.s('cancel')}
+					disabled={busy}
+					title={problem == unknownOutcome ? 'Close' : t.s('cancel')}
 					onPress={()=>navigation.goBack()} />
 			</Buttons>
 		</ScrollForm>

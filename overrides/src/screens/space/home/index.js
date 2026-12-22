@@ -1,3 +1,4 @@
+import t from 't'
 import Header from 'co/navigation/header'
 import Fab from '../fab'
 import Collections from 'co/collections/items'
@@ -40,10 +41,12 @@ HomeScreen.options = ({ navigation })=>({
 	headerRight: ()=>(<>
 		<Header.Button
 			icon='search'
+			accessibilityLabel={t.s('defaultCollection-0')}
 			onPress={()=>navigation.navigate('space/search', { spaceId: 0 })} />
 
 		<Header.Button
 			icon='settings-2'
+			accessibilityLabel={t.s('settings')}
 			onPress={()=>navigation.navigate('settings')} />
 	</>)
 })

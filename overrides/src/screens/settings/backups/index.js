@@ -7,6 +7,7 @@ import { fileSize } from 'modules/format/number'
 import { shortDateTime } from 'modules/format/date'
 import { downloadFile } from 'modules/native'
 import request from 'data/modules/nativeFetch'
+import { getSessionId } from 'data/modules/session'
 
 import { ScrollForm, Form, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
@@ -29,20 +30,23 @@ function SettingsBackup({ navigation }) {
 	const [loadError, setLoadError] = useState('')
 	const [destination, setDestination] = useState(null)
 	const [busy, setBusy] = useState(false)
-	const [creating, setCreating] = useState(false)
+	const [job, setJob] = useState(null)
+	const creating = !!job
 	const [refreshing, setRefreshing] = useState(false)
 	const [sheet, setSheet] = useState(null)
 	const [toast, setToast] = useState('')
 	const alive = useRef(true)
+	const refreshId = useRef(0)
 
 	const load = useCallback(async ()=>{
+		const generation = refreshId.current
 		try{
 			const json = await request('backups')
-			if (!alive.current) return
+			if (!alive.current || generation != refreshId.current) return
 			setItems(Array.isArray(json.items) ? json.items : [])
 			setLoadError('')
 		}catch(error){
-			if (!alive.current) return
+			if (!alive.current || generation != refreshId.current) return
 			//keep what is already on screen; a failed refresh is not "no backups"
 			setItems(prev=>prev ?? [])
 			setLoadError(error?.message || 'Failed to load')
@@ -61,13 +65,13 @@ function SettingsBackup({ navigation }) {
 		alive.current = true
 		load()
 		loadDestination()
-		return ()=>{ alive.current = false }
+		return ()=>{ alive.current = false; refreshId.current++ }
 	}, [load, loadDestination]))
 
 	const refresh = useCallback(async ()=>{
 		setRefreshing(true)
 		await Promise.all([load(), loadDestination()])
-		if (alive.current) setRefreshing(false)
+		setRefreshing(false)
 	}, [load, loadDestination])
 
 	const onError = error=>
@@ -99,7 +103,7 @@ function SettingsBackup({ navigation }) {
 		}catch(error){
 			onError(error)
 		}finally{
-			if (alive.current) setBusy(false)
+			setBusy(false)
 		}
 	}
 
@@ -115,7 +119,7 @@ function SettingsBackup({ navigation }) {
 				}catch(error){
 					onError(error)
 				}finally{
-					if (alive.current) setBusy(false)
+					setBusy(false)
 				}
 			} }
 		])
@@ -141,48 +145,60 @@ function SettingsBackup({ navigation }) {
 		setSheet({ title: shortDateTime(item.created), message: item.remoteError || '', actions })
 	}
 
-	// The server creates the archive in the background: poll with a growing delay
-	// instead of a single 2s guess, and keep an "in progress" row meanwhile.
-	const pollForNewBackup = useCallback(async (previousCount)=>{
-		const startedAt = Date.now()
+	// Keep the original deadline and archive IDs across blur/refocus. A new
+	// archive may replace an older one without changing the list length.
+	useFocusEffect(useCallback(()=>{
+		if (!job) return
+		const controller = new AbortController()
+		const { signal } = controller
 		let delay = 1500
-
-		while (alive.current && Date.now() - startedAt < 30000) {
-			await new Promise(resolve=>setTimeout(resolve, delay))
-			delay = Math.min(delay + 1500, 6000)
-
+		let timer
+		const poll = async ()=>{
+			if (signal.aborted) return
+			if (getSessionId() != job.session || Date.now() >= job.deadline) {
+				setJob(null)
+				return
+			}
 			try {
-				const json = await request('backups')
-				if (!alive.current) return
+				const json = await request('backups', { signal })
+				if (signal.aborted || getSessionId() != job.session) return
 				const next = Array.isArray(json.items) ? json.items : []
+				refreshId.current++
 				setItems(next)
 				setLoadError('')
-				if (next.length > previousCount) {
-					//the row and the disabled Create button are driven by `creating`
-					if (alive.current) setCreating(false)
+				if (next.some(item=>!job.ids.has(item._id))) {
+					setJob(null)
 					return
 				}
-			} catch (error) {}
+			} catch (error) {
+				if (signal.aborted) return
+				setLoadError(error.message)
+			}
+			timer = setTimeout(poll, delay)
+			delay = Math.min(delay + 1500, 6000)
 		}
-
-		if (alive.current)
-			setCreating(false)
-	}, [])
+		poll()
+		return ()=>{
+			clearTimeout(timer)
+			controller.abort()
+		}
+	}, [job]))
 
 	const onCreate = async ()=>{
+		const session = getSessionId()
 		if (busy || creating)
 			return
 
 		setBusy(true)
 		try{
-			await request('backup', { headers: { Accept: 'application/json' } })
+			await request('backup', { retries: 0, headers: { Accept: 'application/json' } })
+			if (getSessionId() != session) return
 			setToast(t.s('boondBackupQueued'))
-			setCreating(true)
-			pollForNewBackup(Array.isArray(items) ? items.length : 0)
+			setJob({ session, deadline: Date.now() + 30000, ids: new Set((items || []).map(item=>item._id)) })
 		}catch(error){
 			onError(error)
 		}finally{
-			if (alive.current) setBusy(false)
+			setBusy(false)
 		}
 	}
 

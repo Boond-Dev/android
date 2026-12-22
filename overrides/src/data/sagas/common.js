@@ -15,7 +15,7 @@ function* checkAuth(action={}) {
 
 	if (typeof error != 'object' ||
 		error instanceof ApiError == false){
-		throw error
+		return
 	}
 
 	if (error.status != 401)
@@ -30,6 +30,5 @@ function* checkAuth(action={}) {
 	if (authorized != 'yes')
 		return
 
-	yield put({type: 'RESET'})
 	yield put({type: USER_NOT_AUTHORIZED})
 }

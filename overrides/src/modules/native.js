@@ -8,5 +8,6 @@ export const {
 	downloadFile,
 	copyText,
 	readClipboard,
+	readPreview,
 	clearCookies
 } = NativeModules.NativeBridge

@@ -32,12 +32,15 @@ export function Button({ icon, title, bold=(Platform.OS=='android'), badge, size
         color = 'accent'
 
     return (
-        <ButtonTouch 
-            {...etc} 
+        <ButtonTouch
+            accessibilityRole='button'
+            accessibilityLabel={typeof title == 'string' ? title : undefined}
+            {...etc}
             vertical={vertical}
             background={background}>
             {icon ? (
-                <Icon 
+                <Icon
+                    importantForAccessibility={title || etc.accessibilityLabel ? 'no' : 'auto'}
                     name={icon}
                     size={size}
                     variant={variant}
@@ -47,7 +50,7 @@ export function Button({ icon, title, bold=(Platform.OS=='android'), badge, size
             {icon && title ? <ButtonGap vertical={vertical} /> : null}
 
             {title ? (
-                <ButtonText 
+                <ButtonText
                     bold={bold}
                     color={color}
                     fontSize={fontSize}>

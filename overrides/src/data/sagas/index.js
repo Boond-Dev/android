@@ -1,4 +1,4 @@
-import { all, spawn, delay, call } from 'redux-saga/effects'
+import { all, fork, delay, call } from 'redux-saga/effects'
 
 import common from './common'
 import user from './user'
@@ -14,7 +14,7 @@ import _import from './import'
 
 //saga is restarted on failure; API errors already reach the UI
 function* failSafe(saga) {
-	return yield spawn(function* () {
+	return yield fork(function* () {
 		while (true) {
 			try {
 				yield call(saga)

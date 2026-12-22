@@ -113,7 +113,7 @@ object NetworkGuard {
             try {
                 jar?.saveFromResponse(url, cookies)
             } catch (t: Throwable) {
-                Log.w(TAG, "saveFromResponse threw, writing cookies directly for $url", t)
+                Log.w(TAG, "saveFromResponse threw, writing cookies directly")
                 //best-effort direct write so a session cookie is not silently lost
                 for (cookie in cookies)
                     try { CookieManager.getInstance().setCookie(url.toString(), cookie.toString()) } catch (_: Throwable) {}
@@ -125,7 +125,7 @@ object NetworkGuard {
             val source = try {
                 jar?.loadForRequest(url) ?: return emptyList()
             } catch (t: Throwable) {
-                Log.w(TAG, "loadForRequest threw, falling back to manual parse for $url", t)
+                Log.w(TAG, "loadForRequest threw, falling back to manual parse")
                 fallbackLoad(url)
             }
 
@@ -148,7 +148,7 @@ object NetworkGuard {
             val header = try {
                 CookieManager.getInstance().getCookie(url.toString())
             } catch (t: Throwable) {
-                throw IOException("cookie store unavailable for $url", t)
+                throw IOException("cookie store unavailable")
             } ?: return emptyList()
 
             val out = ArrayList<Cookie>()
@@ -177,7 +177,7 @@ object NetworkGuard {
                 try {
                     jar?.saveFromResponse(url, out)
                 } catch (t: Throwable) {
-                    Log.w(TAG, "could not write sanitised cookies back for $url", t)
+                    Log.w(TAG, "could not write sanitised cookies back")
                 }
             }
 

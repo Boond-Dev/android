@@ -3,7 +3,8 @@ import { Alert, Linking, Platform } from 'react-native'
 import t from 't'
 import { appVersion, appVersionCode, copyText } from 'modules/native'
 import { getServerUrl } from 'local/server'
-import { links, repo } from 'config'
+import { hasNewRelease } from 'data/modules/settingsChecks'
+import { repo } from 'config'
 
 import { Form, ScrollForm, FormSection } from 'co/form'
 import { SectionText } from 'co/style/section'
@@ -24,6 +25,7 @@ function SettingsAbout({ navigation }) {
 		setChecking(true)
 		try {
 			const res = await fetch('https://api.github.com/repos/Boond-Dev/android/releases/latest', {
+				credentials: 'omit',
 				headers: { Accept: 'application/vnd.github+json' }
 			})
 			const json = await res.json()
@@ -32,7 +34,7 @@ function SettingsAbout({ navigation }) {
 			if (!latest)
 				throw new Error('No release information available')
 
-			if (latest == String(appVersion || '').replace(/^v/i, ''))
+			if (!hasNewRelease(latest, appVersion))
 				Alert.alert(t.s('boondCheckUpdates'), t.s('boondUpToDate'))
 			else
 				Alert.alert(

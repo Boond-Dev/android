@@ -1,4 +1,5 @@
-import { call, put, takeLatest, all } from 'redux-saga/effects'
+import { finishCleanup } from 'local/session'
+import { call, put, takeLatest } from 'redux-saga/effects'
 import { load as loadRecaptcha } from 'recaptcha-v3'
 import Api from '../modules/api'
 import ApiError from '../modules/error'
@@ -8,8 +9,6 @@ import {
 	USER_UPDATE_REQ, USER_UPDATE_SUCCESS, USER_UPDATE_ERROR,
 	USER_AVATAR_UPLOAD_REQ,
 	USER_REFRESH_REQ,
-	USER_LOGOUT_REQ,
-	USER_NOT_AUTHORIZED,
 	USER_LOGIN_PASSWORD,
 	USER_REGISTER_PASSWORD,
 	USER_LOGIN_NATIVE,
@@ -44,8 +43,6 @@ export default function* () {
 
 	yield takeLatest(USER_LOST_PASSWORD, lostPassword)
 	yield takeLatest(USER_RECOVER_PASSWORD, recoverPassword)
-
-	yield takeLatest(USER_LOGOUT_REQ, logout)
 
 	yield takeLatest(USER_BACKUP, backup)
 
@@ -102,6 +99,7 @@ function* uploadAvatar({ avatar, ignore=false, onSuccess, onFail }) {
 
 function* loginWithPassword({email, password, onSuccess, onFail}) {
 	try {
+		yield call(finishCleanup)
 		const { tfa } = yield call(Api.post, 'auth/email/login', { email, password });
 
 		if (tfa){
@@ -117,6 +115,7 @@ function* loginWithPassword({email, password, onSuccess, onFail}) {
 
 function* registerWithPassword({name, email, password, onSuccess, onFail}) {
 	try {
+		yield call(finishCleanup)
 		let recaptcha
 		if (RAINDROP_ENVIRONMENT == 'browser') {
 			const inst = yield call(loadRecaptcha, RECAPTCHA_SITE_KEY)
@@ -134,6 +133,7 @@ function* registerWithPassword({name, email, password, onSuccess, onFail}) {
 
 function* loginNative({params, onSuccess, onFail}) {
 	try {
+		yield call(finishCleanup)
 		const { auth, tfa, ...etc } = yield call(Api.get, 'auth/'+params.provider+'/native'+params.token);
 
 		if (tfa){
@@ -152,6 +152,7 @@ function* loginNative({params, onSuccess, onFail}) {
 
 function* loginJWT({token, onSuccess, onFail}) {
 	try {
+		yield call(finishCleanup)
 		const {result, ...etc} = yield call(Api.post, 'auth/jwt', { token });
 		if (!result)
 			throw new ApiError(etc)
@@ -164,6 +165,7 @@ function* loginJWT({token, onSuccess, onFail}) {
 
 function* loginTFA({ token, code, onSuccess, onFail }) {
 	try {
+		yield call(finishCleanup)
 		const {result, ...etc} = yield call(Api.post, `auth/tfa/${token}`, { code });
 		if (!result)
 			throw new ApiError(etc)
@@ -196,23 +198,6 @@ function* recoverPassword({token, password, onSuccess, onFail}) {
 		if (typeof onFail == 'function')
 			onFail(error)
 	}
-}
-
-function* logout({ ignore=false, all=false }) {
-	if (ignore)
-		return;
-
-	// Boond: the server is self-hosted and may be down or unreachable. Signing out
-	// must still work then, so a failed request only skips the server-side logout;
-	// local state is always cleared.
-	try {
-		yield call(Api.get, 'auth/logout?no_redirect&'+(all===true?'all':''))
-	} catch ({message}) {
-		console.log(message)
-	}
-
-	yield put({type: 'RESET'})
-	yield put({type: USER_NOT_AUTHORIZED})
 }
 
 function* backup({ ignore=false, onSuccess, onFail }) {

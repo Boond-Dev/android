@@ -99,6 +99,7 @@ export { Button, ButtonsWrap }
 export const Back = (props)=>(
     <Button
         icon='arrow-left'
+        accessibilityLabel={t.s('back')}
         color='text.secondary'
         {...props} />
 )
@@ -116,6 +117,7 @@ export const Done = function(props) {
     return (
         <Button
             icon='close-circle'
+            accessibilityLabel={t.s('close')}
             variant='fill'
             color='text.secondary'
             {...props} />

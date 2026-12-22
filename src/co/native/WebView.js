@@ -18,7 +18,7 @@ export const WebView = styled(NativeWebView).attrs(({ source, onShouldStartLoadW
 	androidLayerType: 'hardware',
 	startInLoadingState: true,
     allowsInlineMediaPlayback: true,
-    thirdPartyCookiesEnabled: true,
+    thirdPartyCookiesEnabled: false,
     sharedCookiesEnabled: true,
 	javaScriptCanOpenWindowsAutomatically: true,
 	setSupportMultipleWindows: false, //must be false on android, otherwise onShouldStartLoadWithRequest not works

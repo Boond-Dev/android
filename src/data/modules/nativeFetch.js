@@ -1,3 +1,4 @@
+import { getSessionId, trackRequest } from './session'
 import { API_ENDPOINT_URL, API_TIMEOUT } from 'data/constants/app'
 import { withNativeHeaders } from './headers'
 import { describeApiError, isUnexpectedType } from './errors'
@@ -32,22 +33,26 @@ function describe(error, aborted) {
 		return 'The server took too long to respond.'
 	if (!error?.message || /network request failed|failed to fetch/i.test(error.message))
 		return 'Could not reach the server. Check your connection.'
-	return error.message
+	return 'The network request failed.'
 }
 
 export async function raw(path, options = {}) {
 	const {
 		timeout = API_TIMEOUT,
-		retries = RETRIES,
+		retries = /^(GET|HEAD)$/i.test(options.method || 'GET') ? RETRIES : 0,
 		signal: externalSignal,
 		...init
 	} = options
 
 	const url = /^https?:\/\//i.test(path) ? path : API_ENDPOINT_URL + path
+	const session = getSessionId()
 	let lastError
 
 	for (let attempt = 0; attempt <= retries; attempt++) {
+		if (session !== getSessionId() || externalSignal?.aborted)
+			throw new RequestError('cancelled', 0)
 		const abort = new AbortController()
+		const release = trackRequest(abort)
 		const timer = setTimeout(()=>abort.abort(), timeout)
 
 		//an outside signal (import cancel) aborts the request too
@@ -60,13 +65,16 @@ export async function raw(path, options = {}) {
 		}
 
 		try {
-			return await fetch(url, {
+			const response = await fetch(url, {
 				credentials: 'include',
 				...init,
 				headers: withNativeHeaders(init.headers),
 				signal: abort.signal
 			})
+			if (session !== getSessionId()) throw new RequestError('cancelled', 0)
+			return response
 		} catch (error) {
+			if (session !== getSessionId()) throw new RequestError('cancelled', 0)
 			lastError = error
 			//a timeout or an explicit abort is not retried: the network is there,
 			//the server is not answering
@@ -78,6 +86,7 @@ export async function raw(path, options = {}) {
 			if (attempt < retries)
 				await sleep(RETRY_DELAY * (attempt + 1))
 		} finally {
+			release()
 			clearTimeout(timer)
 			if (externalSignal)
 				externalSignal.removeEventListener('abort', cancel)

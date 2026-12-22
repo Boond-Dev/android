@@ -1,3 +1,4 @@
+import t from 't'
 import { useMemo, useLayoutEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
@@ -62,11 +63,13 @@ SpaceScreen.options = ({ navigation, route: { params: { spaceId } } }) => ({
 		<Header.ButtonsWrap>
 			<Header.Button
 				icon='search'
+				accessibilityLabel={t.s('defaultCollection-0')}
 				onPress={() => navigation.navigate('space/search', { spaceId })} />
 
 			{spaceId > 0 && (
 				<Header.Button
 					icon='more'
+					accessibilityLabel={t.s('more')}
 					onPress={() => navigation.navigate('collection/edit', { _id: spaceId })} />
 			)}
 		</Header.ButtonsWrap>

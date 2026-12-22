@@ -42,57 +42,49 @@ export default function(state, action) {switch (action.type) {
 	}
 
 	//Load bookmarks
-	case SPACE_LOAD_PRE:{
-		const { spaceId, query } = action
-		let space = state.spaces[spaceId]
-
-		if (spaceId <= -100){
+	case SPACE_LOAD_PRE:
+	case SPACE_REFRESH_REQ:{
+		const { spaceId, query = {} } = action
+		let space = state.spaces[spaceId] || blankSpace
+		if (spaceId <= -100 || (action.type == SPACE_REFRESH_REQ && space.status.main == 'loading')){
 			action.ignore = true
 			return state
 		}
 
-		//set loading status right away, because space is never loaded yet
-		if (!space){
-			let space = blankSpace
-				.setIn(['status', 'main'], 'loading')
-
-			return state.setIn(['spaces', spaceId], space)
-		}
-
-		//fix sort in query
-		if (space && query && query.sort)
-			if (!space.sorts[query.sort])
-				query.sort = '-created'
-
-		//reset bookmarks list when query changed
-		if (space && !queryIsEqual(space.query, query)){
+		// Record the intent before the async version check. Two searches can
+		// share a space and version, including an A -> B -> A sequence.
+		action.requestId = (space.requestId || 0) + 1
+		space = space.set('requestId', action.requestId)
+		if (['idle', 'error', 'notFound'].includes(space.status.main) || !queryIsEqual(space.query, query)){
 			space = space
+				.set('query', { ...space.query, ...query, page: 0 })
 				.set('ids', [])
 				.set('highlight', {})
 				.set('lastAction', '')
 				.set('version', '')
 				.set('count', 0)
-
-			return state.setIn(['spaces', spaceId], space)
+				.setIn(['status', 'main'], 'loading')
+				.setIn(['status', 'nextPage'], 'idle')
 		}
-
-		return state
+		// Keep the current page until we know a refresh is necessary.
+		action.query = { ...space.query, page: 0 }
+		return state.setIn(['spaces', spaceId], space)
 	}
 
 	case SPACE_LOAD_REQ:{
 		const { spaceId, query, lastAction, version } = action
 		const oldSpace = state.spaces[spaceId]
 
-		//ignore when nothing changed (including data, query)
-		if (oldSpace && 
-			oldSpace.lastAction == lastAction && 
-			oldSpace.version == version){
+		if (!oldSpace || oldSpace.requestId !== action.requestId ||
+			(['loaded', 'empty'].includes(oldSpace.status.main) &&
+				oldSpace.lastAction == lastAction && oldSpace.version == version)){
 			action.ignore = true
 			return state
 		}
 
 		//reset space to initial state
 		let space = (oldSpace || blankSpace)
+			.set('pageRequestId', (oldSpace.pageRequestId || 0) + 1)
 			.set('lastAction', lastAction)
 			.set('version', version)
 			.setIn(['status', 'main'], 'loading')
@@ -116,8 +108,7 @@ export default function(state, action) {switch (action.type) {
 		let space = state.spaces[spaceId]
 
 		//results from other request, ignore
-		if (!space || 
-			(space.ids.length && !queryIsEqual(space.query, query)))
+		if (!space || space.requestId !== action.requestId || !queryIsEqual(space.query, query))
 			return state
 
 		const { ids, highlight, elements, meta } = normalizeBookmarks(items)
@@ -144,55 +135,28 @@ export default function(state, action) {switch (action.type) {
 	}
 
 	case SPACE_LOAD_ERROR:{
-		const { spaceId, error, query } = action
+		const { spaceId, error } = action
 		let space = state.spaces[spaceId] || blankSpace
 
 		//results from other request, ignore
-		if (!queryIsEqual(space.query, query))
+		if (space.requestId !== action.requestId)
 			return state
 
-		// Clearing lastAction/version is what makes a retry possible: the guard in
-		// SPACE_LOAD_REQ drops a request whose action/version match the stored ones,
-		// so keeping them here left the space stuck on the error forever.
+		// A failed refresh must also invalidate any outstanding next page.
 		space = space
 			.set('ids', [])
 			.set('highlight', {})
 			.set('count', 0)
 			.set('lastAction', '')
 			.set('version', '')
+			.set('pageRequestId', (space.pageRequestId || 0) + 1)
+			.setIn(['status', 'nextPage'], 'idle')
 			.setIn(
-				['status', 'main'], 
+				['status', 'main'],
 				error && error.status >= 400 && error.status < 500 ? 'notFound' : 'error'
 			)
 
 		return state.setIn(['spaces', action.spaceId], space)
-	}
-
-	//Refresh
-	case SPACE_REFRESH_REQ:{
-		const { spaceId } = action
-		let space = state.spaces[spaceId]
-
-		//load from scratch
-		if (!space)
-			return state.setIn(['spaces', spaceId], blankSpace)
-
-		//in progress
-		if (space && 
-			space.status && 
-			space.status.main == 'loading'){
-			action.ignore = true;
-			return state;
-		}
-
-		space = space
-			.setIn(['query', 'page'], 		0)
-
-		//send query in action
-		action.query = space.query
-
-		//reload beginning from first page
-		return state.setIn(['spaces', spaceId], space)
 	}
 
 	//Next page
@@ -213,8 +177,10 @@ export default function(state, action) {switch (action.type) {
 				return state;
 			}
 
+		action.requestId = (space.pageRequestId || 0) + 1
 		space = space
-			.setIn(['status', 'nextPage'], 	'loading')
+			.set('pageRequestId', action.requestId)
+			.setIn(['status', 'nextPage'], 'loading')
 			.setIn(['query', 'page'], 		space.query.page+1)
 
 		//send query in action
@@ -229,8 +195,7 @@ export default function(state, action) {switch (action.type) {
 		let space = state.spaces[spaceId]
 
 		//results from other request, ignore
-		if (!space || 
-			!queryIsEqual(space.query, query))
+		if (!space || space.pageRequestId !== action.requestId || !queryIsEqual(space.query, query))
 			return state
 
 		const clean = normalizeBookmarks(items)
@@ -252,8 +217,7 @@ export default function(state, action) {switch (action.type) {
 		const space = state.spaces[spaceId]
 
 		//results from other request, ignore
-		if (!space || 
-			!queryIsEqual(space.query, query))
+		if (!space || space.pageRequestId !== action.requestId || !queryIsEqual(space.query, query))
 			return state
 
 		const page = space.query.page-1
@@ -268,8 +232,17 @@ export default function(state, action) {switch (action.type) {
 		const { spaceId, sort } = action
 		let space = state.spaces[spaceId]
 
-		if (!space)
+		if (!space){
+			action.ignore = true
 			return state
+		}
+
+		action.requestId = (space.requestId || 0) + 1
+		space = space
+			.set('requestId', action.requestId)
+			.set('pageRequestId', (space.pageRequestId || 0) + 1)
+			.setIn(['status', 'main'], 'loading')
+			.setIn(['status', 'nextPage'], 'idle')
 
 		//compare before assigning: reading it back after setIn is always equal
 		const previousSort = space.query.sort

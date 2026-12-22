@@ -14,5 +14,8 @@ export const Backdrop = styled.View`
 
 export const Text = styled.Text`
     font-size: 16px;
+    background-color: ${({theme})=>theme.background.regular};
+    padding: 12px;
+    border-radius: 12px;
     color: ${({theme})=>theme.text.regular};
 `

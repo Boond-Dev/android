@@ -6,7 +6,7 @@ import { baseFormElementStyle } from 'co/form'
 export const ActionButton = styled(Touchable).attrs({ activeOpacity: 0.2 })`
 	padding-horizontal: ${({theme})=>theme.padding.medium}px;
 	margin-horizontal: ${({theme})=>theme.padding.medium*-1}px;
-	height: ${({theme})=>theme.height.item}px;
+	min-height: ${({theme})=>theme.height.item}px;
 	justify-content: center;
 `
 
@@ -17,7 +17,6 @@ export const ImageView = styled.View`
 //Goto
 export const GotoView = styled.View`
 	${({theme})=>baseFormElementStyle(theme)}
-	height: ${({theme})=>theme.height.item}px;
 	padding-right: ${({theme})=>theme.padding.small}px;
 	flex-direction: row;
 	align-items: center;
@@ -26,9 +25,7 @@ export const GotoView = styled.View`
 	`:''}
 `
 
-export const GotoTitleText = styled.Text.attrs({
-	numberOfLines: 1,
-})`
+export const GotoTitleText = styled.Text`
 	flex: 1;
 	color: ${({theme})=>theme.text.regular};
 	font-size: ${({theme})=>theme.fontSize.primary}px;
@@ -36,10 +33,7 @@ export const GotoTitleText = styled.Text.attrs({
 	${({fontFamily})=>fontFamily ? `font-family: "${fontFamily}";` : ''}
 `
 
-export const GotoActionText = styled.Text.attrs({
-	numberOfLines: 1,
-	ellipsizeMode: 'head'
-})`
+export const GotoActionText = styled.Text`
 	max-width: 50%;
 	font-size: ${({theme})=>theme.fontSize.tertiary}px;
 	color: ${({theme})=>theme.text.secondary};
@@ -53,8 +47,7 @@ export const GotoActionText = styled.Text.attrs({
 		border-radius: 5px;
 		overflow: hidden;
 		min-width: 20px;
-		height: 20px;
-		line-height: 20px;
+		min-height: 20px;
 		text-align: center;
 	` : ''}
 `

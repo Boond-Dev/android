@@ -1,3 +1,4 @@
+import t from 't'
 import { useSelector } from 'react-redux'
 import { selectModeEnabled } from 'data/selectors/bookmarks/selectMode'
 
@@ -14,6 +15,6 @@ export default function SpaceFab({ navigation, spaceId }) {
         return null
 
     return (
-        <Fab icon='add' onPress={onFabTap} />
+        <Fab accessibilityLabel={t.s('addBookmark')} icon='add' onPress={onFabTap} />
     )
 }

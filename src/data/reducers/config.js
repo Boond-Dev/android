@@ -59,7 +59,7 @@ const initialState = Immutable({
 	raindrops_buttons:		[],
 	raindrops_search_by_score:true,
 	raindrops_search_incollection:false,
-	
+
 	filters_hide:			false,
 	tags_sort:				'_id',
 	tags_hide:				false,
@@ -76,7 +76,7 @@ const initialState = Immutable({
 	add_default_collection: 0, //last_used
 	add_auto_save:			false,
 	mobile_add_auto_save:	false,
-	
+
 	browser_extension_mode: 'clipper',
 
 	acknowledge:			[],
@@ -89,7 +89,6 @@ const initialState = Immutable({
 //useful when they configured before user login
 const safeKeys = [
 	'lang',
-	'add_default_collection',
 	'add_auto_save',
 	'browser_extension_mode'
 ]

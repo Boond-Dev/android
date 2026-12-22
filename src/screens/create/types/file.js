@@ -1,46 +1,35 @@
-import { useEffect, useEffectEvent, useState } from 'react'
-import _ from 'lodash-es'
+import { useEffect, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { oneUpload } from 'data/actions/bookmarks'
+import { getSessionId } from 'data/modules/session'
+import { uploadBatch } from './batch'
 
-async function upload(values, dispatch) {
-    let items = []
-
-    for (const chunk of _.chunk(values, 10))
-        items.push(
-            ...(await Promise.all(
-                chunk.map(item=>
-                    new Promise((res,rej)=>
-                        dispatch(oneUpload(item, res, rej))
-                    )
-                )
-            ))
-        )
-
-    return _.flatten(items)
-}
-
-export default function useSave(values, { autoCreate=true }) {
+export default function useSave(values) {
     const dispatch = useDispatch()
-
-    //null while saving
-    const [result, setResult] = useState(null)
-
-    const save = useEffectEvent(()=>{
-        const key = values.length
-        upload(values, dispatch)
-            .then(items=>setResult({ key, status: 'loaded', items }))
-            .catch(error=>setResult({ key, status: 'error', error }))
-    })
+    const [result, setResult] = useState(['saving', []])
 
     useEffect(()=>{
-        if (autoCreate === false) return
-        save()
-    }, [values.length, autoCreate])
+        const session = getSessionId()
+        let mounted = true
+        let busy = false
+        const active = ()=>mounted && getSessionId() === session
+        const upload = item=>new Promise((resolve, reject)=>
+            dispatch(oneUpload(item, resolve, reject)))
+        const run = async (pending, saved=[])=>{
+            if (busy || !active()) return
+            busy = true
+            setResult(['saving', []])
+            const { items, failed } = await uploadBatch(pending, upload, active)
+            busy = false
+            if (!active()) return
+            const all = [...saved, ...items]
+            setResult(failed.length
+                ? ['partial', all, null, { failed, retry: ()=>run(failed, all) }]
+                : ['loaded', all])
+        }
+        run(values)
+        return ()=>{ mounted = false }
+    }, [dispatch, values])
 
-    if (autoCreate === false)
-        return ['new', [], null]
-
-    const { status='saving', items=[], error=null } = result?.key === values.length ? result : {}
-    return [status, items, error]
+    return result
 }

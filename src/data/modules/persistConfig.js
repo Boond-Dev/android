@@ -1,3 +1,4 @@
+import { owner, identity, signedOut } from 'local/session'
 import Immutable from 'seamless-immutable'
 import { createTransform } from 'redux-persist'
 
@@ -29,15 +30,29 @@ else {
 	}
 }
 
-const version = 42
+const version = 43
+
+// Keep the owner in the same serialized snapshot as the cached records.
+const snapshotOwner = createTransform(
+	user=>({ ...user, cacheOwner: owner() }),
+	user=>user,
+	{ whitelist: ['user'] }
+)
 
 export default {
 	key: 'primary',
 	version,
-	migrate: state => {
-		return Promise.resolve(
-			state && state._persist && state._persist.version != version ? {} : state
-		)
+	migrate: async state=>{
+		if (!state) return {}
+		const user = state.user
+		const id = user?.current?._id
+		if (!signedOut() && state._persist?.version === version && id != null &&
+			user.status?.authorized === 'yes' && user.cacheOwner === owner() &&
+			user.cacheOwner === identity(id))
+			return state
+
+		// Old builds cannot prove ownership. Retain device appearance only.
+		return { local: state.local, config: { lang: state.config?.lang || '' } }
 	},
 	whitelist: [
 		'backups',
@@ -55,7 +70,7 @@ export default {
 	],
 	throttle,
 	storage,
-	transforms: [ImmutableTransform],
+	transforms: [ImmutableTransform, snapshotOwner],
 	debug: false,
 	stateReconciler: false
 }

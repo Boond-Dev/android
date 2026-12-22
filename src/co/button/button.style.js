@@ -14,15 +14,17 @@ export const ButtonTouch = styled(Touchable).attrs(({ disabled=false, enabled=tr
     align-items: center;
     justify-content: center;
     padding: 0 ${theme.padding.medium}px;
-    height: ${theme.height.button + (vertical ? theme.padding.medium*2 : 0)}px;
+    min-height: ${Math.max(48, theme.height.button + (vertical ? theme.padding.medium*2 : 0))}px;
+    min-width: 48px;
+    flex-shrink: 1;
     border-radius: ${theme.padding.medium}px;
     background: ${background && (theme.background[background] || _.get(theme, background)) || 'transparent'};
 `}`
 
 //Text
-export const ButtonText = styled.Text.attrs({
-    numberOfLines: 1
-})`
+export const ButtonText = styled.Text`
+    flex-shrink: 1;
+    text-align: center;
     color: ${({color, theme})=>theme.color[color] || _.get(theme, color)};
     font-size: ${({theme, fontSize})=>theme.fontSize[fontSize]}px;
     text-transform: ${Platform.OS=='android' ? 'uppercase' : 'none'};
@@ -43,8 +45,7 @@ export const ButtonBadge = styled.Text`
     border-radius: 10px;
     overflow: hidden;
     min-width: 20px;
-    height: 20px;
-    line-height: 18px;
+    min-height: 20px;
     text-align: center;
 
     shadow-radius: 5px;

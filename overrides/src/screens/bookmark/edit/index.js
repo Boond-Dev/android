@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { getSessionId } from 'data/modules/session'
 import { Alert } from 'react-native'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
@@ -18,6 +19,7 @@ import Disabled from './disabled'
 
 function EditBookmarkContainer({ route: { params={} }, ...etc }) {
 	const dispatch = useDispatch()
+	const [session] = useState(getSessionId)
 
 	const getDraftItem = useMemo(()=>makeDraftItem(), [])
 	const getDraftStatus = useMemo(()=>makeDraftStatus(), [])
@@ -42,6 +44,7 @@ function EditBookmarkContainer({ route: { params={} }, ...etc }) {
 	}, [status, error])
 
 	const save = async()=>{
+		if (session !== getSessionId()) return false
 		try{
 			await new Promise((res,rej)=>
 				dispatch(draftCommit(params._id, res, rej))
@@ -65,7 +68,7 @@ function EditBookmarkContainer({ route: { params={} }, ...etc }) {
 
 		//only a draft that actually loaded carries an id: 'error' is the blank
 		//draft (_id 0), and saving it created a bookmark with no link
-		if (status == 'loaded' || status == 'saving')
+		if (status == 'loaded' || status == 'saving' || status == 'errorSaving')
 			save()
 
 		if (onClose)

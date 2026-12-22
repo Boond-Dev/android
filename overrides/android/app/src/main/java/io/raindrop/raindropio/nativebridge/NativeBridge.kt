@@ -1,5 +1,14 @@
 package io.raindrop.raindropio.nativebridge
 
+import com.facebook.react.bridge.Arguments
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.CookieJar
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
@@ -57,9 +66,62 @@ class NativeBridge(reactContext: ReactApplicationContext) : ReactContextBaseJava
     @ReactMethod
     fun clearCookies(promise: Promise) {
         try {
-            CookieManager.getInstance().removeAllCookies { cleared -> promise.resolve(cleared) }
+            val manager = CookieManager.getInstance()
+            manager.removeAllCookies { cleared ->
+                try {
+                    manager.flush()
+                    promise.resolve(cleared)
+                } catch (e: Exception) {
+                    promise.reject("error", e)
+                }
+            }
         } catch (e: Exception) {
             promise.reject("error", e)
+        }
+    }
+
+    // Independent of the WebView and React Native session. peekBody bounds the
+    // decoded bytes even for compressed or chunked pages without a length header.
+    private val previews by lazy {
+        OkHttpClient.Builder().cookieJar(CookieJar.NO_COOKIES).build()
+    }
+
+    @ReactMethod
+    fun readPreview(link: String, agent: String, timeout: Double, maxBytes: Double, promise: Promise) {
+        try {
+            val request = Request.Builder().url(link)
+                .header("User-Agent", agent)
+                .header("Accept", "text/html,application/xhtml+xml,image/*;q=0.8,*/*;q=0.5")
+                .header("Accept-Language", "en;q=0.9,*;q=0.5")
+                .build()
+            val call = previews.newCall(request)
+            call.timeout().timeout(timeout.toLong().coerceIn(1L, 12000L), TimeUnit.MILLISECONDS)
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    promise.reject("preview", "Page unavailable")
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        response.use {
+                            if (!it.isSuccessful) throw IOException()
+                            val type = it.header("Content-Type").orEmpty().lowercase()
+                            val result = Arguments.createMap()
+                            result.putString("url", it.request.url.toString())
+                            result.putString("contentType", type)
+                            if (type.isEmpty() || type.contains("text/html") || type.contains("application/xhtml+xml")) {
+                                val limit = maxBytes.toLong().coerceIn(1L, 512L * 1024L)
+                                result.putString("html", it.peekBody(limit).string())
+                            }
+                            promise.resolve(result)
+                        }
+                    } catch (_: Exception) {
+                        promise.reject("preview", "Page unavailable")
+                    }
+                }
+            })
+        } catch (_: Exception) {
+            promise.reject("preview", "Invalid page address")
         }
     }
 

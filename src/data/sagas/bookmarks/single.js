@@ -99,15 +99,8 @@ function* createBookmark({obj={}, ignore=false, draft, onSuccess, onFail}) {
 		if (item.title)
 			item.pleaseParse = { weight: 1 }
 
-		//try to create bookmark on server
-		let res
-		try {
-			res = yield call(Api.post, 'raindrop', item)
-		} catch (e) {}
-
-		//try again, maybe it's collectionId related issue
-		if (!res)
-			res = yield call(Api.post, 'raindrop', {...item, collectionId: -1 })
+		// A lost response does not mean creation failed. Never replay into Unsorted.
+		const res = yield call(Api.post, 'raindrop', item)
 
 		yield put({
 			type: BOOKMARK_CREATE_SUCCESS,
@@ -142,7 +135,7 @@ function* createBookmarks({items=[], ignore=false, onSuccess, onFail}) {
 						weight: items.length
 					}
 				}))
-			}, { timeout: 0 })
+			}, { timeout: 120000 })
 			
 			created.push(...res.items)
 		}
@@ -169,7 +162,7 @@ function* uploadBookmark({obj={}, ignore=false, onSuccess, onFail}) {
 	try{
 		//Todo: Check collectionId before creating bookmark!
 
-		const { item={} } = yield call(Api.upload, 'raindrop/file', obj, { timeout: 0 })
+		const { item={} } = yield call(Api.upload, 'raindrop/file', obj)
 
 		yield put({
 			type: BOOKMARK_CREATE_SUCCESS,
@@ -187,7 +180,7 @@ function* uploadBookmark({obj={}, ignore=false, onSuccess, onFail}) {
 	}
 }
 
-function* updateBookmark({_id, set={}, ignore=false, onSuccess, onFail}) {
+function* updateBookmark({_id, draftSnapshot, set={}, ignore=false, onSuccess, onFail}) {
 	if ((ignore)||(!_id))
 		return;
 
@@ -197,14 +190,14 @@ function* updateBookmark({_id, set={}, ignore=false, onSuccess, onFail}) {
 		yield put({
 			type: BOOKMARK_UPDATE_SUCCESS,
 			item,
-			onSuccess, onFail
+			draftSnapshot, onSuccess, onFail
 		});
 	} catch (error) {
 		yield put({
 			type: BOOKMARK_UPDATE_ERROR,
 			_id,
 			error,
-			onSuccess, onFail
+			draftSnapshot, onSuccess, onFail
 		});
 	}
 }

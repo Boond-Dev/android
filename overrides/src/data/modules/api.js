@@ -1,4 +1,5 @@
-import { delay, race, call } from 'redux-saga/effects'
+import { getSessionId, trackRequest } from './session'
+import { cancelled, delay, race, call } from 'redux-saga/effects'
 import { runSaga } from 'redux-saga'
 import { 
 	API_ENDPOINT_URL,
@@ -133,11 +134,14 @@ function* req(url, options={}, retries=0) {
 	else if (url.indexOf('http') == 0)
 		finalURL = url
 
+	const session = getSessionId()
 	let errorMessage = 'failed to load'
 	let status
 
 	for(let i = 0; i <= retries; i++){
+		if (getSessionId() !== session) throw new ApiError({ status: 401 })
 		const abort = new AbortController()
+		const release = trackRequest(abort)
 
 		try{
 			//the server needs `Sec-Fetch-Site` on cookie-authenticated writes, see headers.js
@@ -158,6 +162,7 @@ function* req(url, options={}, retries=0) {
 				throw new ApiError({ status: 408 })
 			}
 
+			if (getSessionId() !== session) break
 			return winner.req;
 		}catch(e){
 			errorMessage = e.message || ''
@@ -169,12 +174,14 @@ function* req(url, options={}, retries=0) {
 			//exponential backoff, gives the network time to recover (doze, wi-fi wake, etc)
 			else if(i < retries)
 				yield delay(Math.min(500 * 2 ** i, 5000) + Math.random() * 250)
+		} finally {
+			release()
+			if (yield cancelled()) abort.abort()
 		}
 	}
 
-	//HTTP errors carry the API's own message; only transport failures need the
-	//URL to make the alert actionable
-	throw new ApiError({ status, errorMessage: status ? errorMessage : `${errorMessage} ${finalURL}` })
+	// Transport exceptions may contain the full URL, including private query values.
+	throw new ApiError({ status, errorMessage: status ? errorMessage : 'Could not reach the server. Check your connection.' })
 }
 
 // Reads the body before resolving, so the caller's timeout covers the whole

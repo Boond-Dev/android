@@ -52,7 +52,7 @@ function* preLoadSpace(action) {
 	}
 }
 
-function* loadSpace({spaceId, query, ignore=false}) {
+function* loadSpace({spaceId, requestId, query, ignore=false}) {
 	if (ignore) return
 
 	try {
@@ -60,7 +60,8 @@ function* loadSpace({spaceId, query, ignore=false}) {
 
 		yield put({
 			type: (query.page ? SPACE_NEXTPAGE_SUCCESS : SPACE_LOAD_SUCCESS),
-			spaceId: spaceId,
+			spaceId,
+			requestId,
 			items: items,
 			count,
 			query
@@ -68,7 +69,8 @@ function* loadSpace({spaceId, query, ignore=false}) {
 	} catch (error) {
 		yield put({
 			type: (query.page ? SPACE_NEXTPAGE_ERROR : SPACE_LOAD_ERROR),
-			spaceId: spaceId,
+			spaceId,
+			requestId,
 			error,
 			query
 		})

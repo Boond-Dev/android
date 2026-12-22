@@ -263,48 +263,22 @@ export function parsePageMeta(html, pageUrl, contentType) {
 export async function fetchPageMeta(link, options = {}) {
 	const { timeout = 12000, maxBytes = MAX_HTML } = options
 
-	const abort = new AbortController()
-	const timer = setTimeout(()=>abort.abort(), timeout)
+	// Keep the pure parser importable by the standalone Node test runner.
+	const { readPreview } = require('modules/native')
+	const { url, contentType, html } = await readPreview(link, USER_AGENT, timeout, maxBytes)
+	if (contentType.startsWith('image/'))
+		return {
+			link: url,
+			title: '',
+			excerpt: '',
+			cover: url,
+			media: [{ link: url, type: 'image' }],
+			type: 'image'
+		}
+	if (typeof html !== 'string')
+		throw new Error('Unsupported page type')
 
-	try {
-		const res = await fetch(link, {
-			headers: {
-				'User-Agent': USER_AGENT,
-				'Accept': 'text/html,application/xhtml+xml,image/*;q=0.8,*/*;q=0.5',
-				'Accept-Language': 'en;q=0.9,*;q=0.5'
-			},
-			redirect: 'follow',
-			signal: abort.signal
-		})
-
-		if (!res.ok)
-			throw new Error(`HTTP ${res.status}`)
-
-		const finalUrl = res.url || link
-		const contentType = (res.headers.get('Content-Type') || '').toLowerCase()
-
-		//a direct image link is its own cover
-		if (contentType.startsWith('image/'))
-			return {
-				link: finalUrl,
-				title: '',
-				excerpt: '',
-				cover: finalUrl,
-				media: [{ link: finalUrl, type: 'image' }],
-				type: 'image'
-			}
-
-		if (contentType && !/text\/html|application\/xhtml\+xml/.test(contentType))
-			throw new Error(`unsupported content type ${contentType}`)
-
-		let html = await res.text()
-		if (html.length > maxBytes)
-			html = html.slice(0, maxBytes)
-
-		return { ...parsePageMeta(html, finalUrl, contentType), link: finalUrl }
-	} finally {
-		clearTimeout(timer)
-	}
+	return { ...parsePageMeta(html, url, contentType), link: url }
 }
 
 // Never throws: callers fall back to the server's parse when the phone cannot

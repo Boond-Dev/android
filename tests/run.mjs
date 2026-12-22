@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = dirname(here)
 const generated = join(here, '.generated')
 
-const modules = ['serverUrl', 'errors', 'pageMeta']
+const modules = ['serverUrl', 'errors', 'pageMeta', 'session']
 
 let failures = 0
 let passed = 0
@@ -52,7 +52,14 @@ await writeTransformed('src/data/constants/app.js', 'app.mjs', [
 ])
 await copyFile(join(root, 'src', 'data', 'modules', 'error.js'), join(generated, 'error.mjs'))
 await copyFile(join(root, 'src', 'data', 'modules', 'headers.js'), join(generated, 'headers.mjs'))
+await writeTransformed('src/data/modules/nativeFetch.js', 'nativeFetch.mjs', [
+	["from 'data/constants/app'", "from './app.mjs'"],
+	["from './errors'", "from './errors.mjs'"],
+	["from './headers'", "from './headers.mjs'"],
+	["from './session'", "from './session.mjs'"]
+])
 await writeTransformed('src/data/modules/api.js', 'api.mjs', [
+	["from './session'", "from './session.mjs'"],
 	["from '../constants/app'", "from './app.mjs'"],
 	["from './error'", "from './error.mjs'"],
 	["from './headers'", "from './headers.mjs'"]
@@ -292,9 +299,31 @@ console.log('api')
 		await Api._get('user')
 		assert.equal(calls[0].options.headers['X-Boond-Client'], 'android')
 	})
+	const { raw } = await import(pathToFileURL(join(generated, 'nativeFetch.mjs')))
+	const { invalidateSession } = await import(pathToFileURL(join(generated, 'session.mjs')))
+	await check('a lost acknowledgement never replays a write or prints its URL', async ()=>{
+		let attempts = 0
+		globalThis.fetch = async url=>{ attempts++; throw new Error(url) }
+		await assert.rejects(raw('collection?private=test', { method: 'POST' }), /network request failed/i)
+		assert.equal(attempts, 1)
+		await assert.rejects(Api._post('raindrop?private=test'), /Could not reach the server/)
+		assert.equal(attempts, 2)
+	})
+	await check('session changes abort active requests and suppress late results', async ()=>{
+		let finish, signal
+		globalThis.fetch = (url, options)=>new Promise(resolve=>{ finish = resolve; signal = options.signal })
+		const pending = raw('user')
+		invalidateSession()
+		assert.equal(signal.aborted, true)
+		finish({ ok: true })
+		await assert.rejects(pending, /cancelled/)
+	})
 }
 
 await rm(generated, { recursive: true, force: true })
+
+for (const suite of ['settings', 'search', 'share', 'session'])
+	await check(suite + ' regression suite', ()=>import('./' + suite + '.mjs'))
 
 console.log('')
 console.log(`${passed} passed, ${failures} failed`)

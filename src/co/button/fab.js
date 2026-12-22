@@ -32,9 +32,10 @@ export function Fab({ icon, side='right', color='accent', ...props }) {
     const insets = useSafeAreaInsets()
     return (
         <Wrap side={side} style={{ bottom: 24 + insets.bottom }}>
-            <Button color={color} {...props}>
+            <Button accessibilityRole='button' color={color} {...props}>
                 {icon && (
                     <Icon
+                        importantForAccessibility='no'
                         name={icon}
                         color='background.regular' />
                 )}

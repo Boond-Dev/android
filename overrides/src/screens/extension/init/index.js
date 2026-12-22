@@ -4,10 +4,13 @@ import { Alert } from 'react-native'
 import { useSelector } from 'react-redux'
 
 import useAuth from './auth'
+import Button from 'co/button'
+import { ActivityIndicator } from 'co/native'
+import { Wrap, Message } from '../auth/style'
 import { useData } from 'modules/extension'
 
 function ExtensionInit({ navigation }) {
-    const authorized = useAuth()
+    const [authorized, retry] = useAuth()
     const data = useData()
 
     //auto save and collectionId
@@ -22,14 +25,14 @@ function ExtensionInit({ navigation }) {
         }
 
         //not loaded yet...
-        if (authorized == 'idle') return
+        if (authorized != 'yes') return
         if (!data) return
 
         //provider load failed
-        if (data instanceof Error){
+        if (data instanceof Error || !data.values?.length){
             Alert.alert(
                 t.s('error'), 
-                data?.message, 
+                data?.message || t.s('somethingWentWrong'),
                 [{ text: 'OK', style: 'cancel', onPress: ()=>navigation.goBack() }],
                 {
                     cancelable: true,
@@ -68,7 +71,17 @@ function ExtensionInit({ navigation }) {
         })
     }, [ data, authorized, collectionId, mobile_add_auto_save, navigation ])
 
-    return null
+    return (
+        <Wrap>
+            {authorized == 'error' ? (
+                <>
+                    <Message>{t.s('boondCheckSessionFailed')}</Message>
+                    <Button title={t.s('tryAgain')} onPress={retry} />
+                </>
+            ) : <ActivityIndicator accessibilityLabel={t.s('loading')} />}
+            <Button title={t.s('close')} onPress={navigation.goBack} />
+        </Wrap>
+    )
 }
 
 ExtensionInit.options = {
@@ -77,7 +90,6 @@ ExtensionInit.options = {
     animation: 'none',
     animationTypeForReplace: 'push',
     contentStyle: {
-        opacity: 0,
         backgroundColor: 'transparent'
     }
 }

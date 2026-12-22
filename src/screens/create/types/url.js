@@ -1,34 +1,32 @@
-import { useEffect, useEffectEvent } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { getDraftItem, getDraftStatus, getDraftError } from 'data/selectors/bookmarks'
+import { useEffect, useState } from 'react'
+import { useDispatch } from 'react-redux'
 import { draftLoad } from 'data/actions/bookmarks'
 
-const emptyObject = {}
-
-export default function useSave(values, options) {
-    const val = (values.length >= 1 ? values[0] : emptyObject)
+// Scope feedback to this request. Cached draft status cannot tell a previous
+// bookmark apart from one created by this particular share.
+export default function useSave(values) {
     const dispatch = useDispatch()
-
-    const load = useEffectEvent(()=>{
-        dispatch(
-            draftLoad(
-                val.link,
-                {
-                    ...options,
-                    item: val
-                }
-            )
-        )
-    })
+    const [result, setResult] = useState(['loading', []])
 
     useEffect(()=>{
-        load()
-    }, [val?.link])
+        const [item] = values
+        let active = true
+        dispatch(draftLoad(item.link, {
+            item,
+            autoCreate: true,
+            onExisting: existing=>{
+                const removed = (existing.collectionId ?? existing.collection?.$id) == -99
+                if (active) setResult([removed ? 'removed' : 'existing', []])
+            },
+            onSuccess: items=>{
+                if (active) setResult(items?.[0]?._id ? ['loaded', items] : ['error', []])
+            },
+            onFail: error=>{
+                if (active) setResult(['error', [], error])
+            }
+        }))
+        return ()=>{ active = false }
+    }, [dispatch, values])
 
-    const status = useSelector(state=>getDraftStatus(state, val.link))
-    const item = useSelector(state=>getDraftItem(state, val.link))
-    const items = [item]
-    const error = useSelector(state=>getDraftError(state, val.link))
-
-    return [status, items, error]
+    return result
 }

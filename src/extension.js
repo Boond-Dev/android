@@ -1,5 +1,9 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ThemeProvider } from 'styled-components/native'
+import { useSelector } from 'react-redux'
+import { useState } from 'react'
+import { getSessionId } from 'data/modules/session'
+import { userStatus } from 'data/selectors/user'
 import NavigationContainer from 'co/navigation/container'
 import Stack from 'co/navigation/stack'
 import { close } from 'modules/extension'
@@ -21,6 +25,9 @@ const styles = StyleSheet.create({
 })
 
 export default function ExtensionRegistry() {
+    // A pending share belongs to its original session only.
+    const [session] = useState(getSessionId)
+    const signedOut = useSelector(state=>userStatus(state).authorized == 'no' || session !== getSessionId())
     const onUnhandledAction = action=>{
         if (action.type == 'GO_BACK')
             close()
@@ -39,6 +46,9 @@ export default function ExtensionRegistry() {
                 </TouchableOpacity>
             </View>
         )
+
+    if (signedOut)
+        return <Extension.Auth navigation={{ goBack: close }} />
 
     return (
         <ThemeProvider theme={{ isExtension: true }}>

@@ -30,6 +30,7 @@ export default function ServerSetup({
 	const keyboard = useReanimatedKeyboardAnimation()
 	const keyboardStyle = useAnimatedStyle(()=>({ paddingBottom: -keyboard.height.value }))
 	const mounted = useRef(true)
+	const submitting = useRef(false)
 	useEffect(()=>()=>{ mounted.current = false }, [])
 
 	const change = mode == 'change'
@@ -73,7 +74,7 @@ export default function ServerSetup({
 		}), [])
 
 	const onContinue = useCallback(async (skipCheck = false)=>{
-		if (busy) return
+		if (busy || submitting.current) return
 		let url
 		try {
 			url = normalizeServerUrl(value)
@@ -82,33 +83,38 @@ export default function ServerSetup({
 			setProblem({ message: e.message })
 			return
 		}
+		submitting.current = true
 		setProblem(null)
-
-		if (change && url != current && !await confirmChange()) {
-			if (mounted.current) setPhase('idle')
-			return
-		}
-
-		if (!skipCheck && url != current) {
-			setPhase('checking')
-			const res = await checkServer(url)
-			if (!mounted.current) return
-			if (!res.ok) {
-				setPhase('error')
-				setProblem({ message: res.message, retryable: true })
+		setPhase('checking')
+		try {
+			if (change && url != current && !await confirmChange()) {
+				if (mounted.current) setPhase('idle')
 				return
 			}
-			setPhase('ok')
-			if (res.version) setServerVersion(res.version)
+			if (!mounted.current) return
+
+			if (!skipCheck && url != current) {
+				const res = await checkServer(url)
+				if (!mounted.current) return
+				if (!res.ok) {
+					setPhase('error')
+					setProblem({ message: res.message, retryable: true })
+					return
+				}
+				setPhase('ok')
+				if (res.version) setServerVersion(res.version)
+			}
+			await save(url)
+		} finally {
+			submitting.current = false
 		}
-		save(url)
 	}, [busy, value, current, change, confirmChange, save])
 
 	const onPaste = useCallback(async ()=>{
 		try {
 			const text = await readClipboard()
 			const url = String(text || '').trim()
-			if (!url)
+			if (!url || !mounted.current || submitting.current)
 				return
 			setValue(url)
 			setPhase('idle')
@@ -117,6 +123,7 @@ export default function ServerSetup({
 	}, [])
 
 	const onChange = useCallback(text=>{
+		if (submitting.current) return
 		setValue(text)
 		if (phase == 'error') {
 			setPhase('idle')
@@ -128,8 +135,8 @@ export default function ServerSetup({
 		bg: theme.background.regular,
 		card: theme.background.alternative,
 		text: theme.text.regular,
-		muted: theme.text.secondary,
-		faint: theme.text.tertiary,
+		muted: theme.dark ? '#c8c8c8' : '#555555',
+		faint: theme.dark ? '#b0b0b0' : '#646464',
 		accent: theme.color.accent,
 		onAccent: theme.background.regular,
 		border: theme.color.border,
@@ -258,7 +265,8 @@ export default function ServerSetup({
 							{recents.slice(0, 3).map(url=>(
 								<TouchableOpacity
 									key={url}
-									onPress={()=>{ setValue(url); setPhase('idle'); setProblem(null) }}
+									disabled={busy}
+									onPress={()=>onChange(url)}
 									style={styles.recentRow}
 									accessibilityRole='button'
 									accessibilityLabel={url}>

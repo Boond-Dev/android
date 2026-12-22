@@ -11,18 +11,9 @@ import { SectionText } from 'co/style/section'
 import Button, { Buttons } from 'co/button'
 import Goto from 'co/goto'
 
-const validCover = url=>typeof url == 'string' && /^https?:\/\//i.test(url)
-
-// Titles that mean "no folder": the server may answer with either spelling, and
-// upstream files come from browsers in any language.
-const isUnsorted = title=>{
-	const value = String(title || '').trim().toLowerCase()
-	return !value || value == 'unsorted' || value == 'uncategorized' || value == 'unsorted bookmarks'
-}
-
-const countBookmarks = nodes=>
-	(nodes || []).reduce((total, node)=>
-		total + (node.bookmarks || []).length + countBookmarks(node.folders), 0)
+import { getSessionId } from 'data/modules/session'
+import { countBookmarks, importTree } from 'data/modules/importTree'
+import { useFocusEffect } from '@react-navigation/native'
 
 // Boond: PUT /v1/import/file only parses the upload and returns a folder tree -
 // the client persists it. Do that here (collections + batched bookmarks) so the
@@ -39,61 +30,14 @@ function SettingsImport({ navigation }) {
 			cancel.current.abort()
 	}, [])
 
-	const imported = useRef(0)
-
-	const importTree = async (nodes, { total, onProgress, signal })=>{
-		let bookmarks = 0
-
-		const runNode = async (node, parentId)=>{
-			let collectionId = -1
-
-			if (!isUnsorted(node.title)){
-				const collection = await request('collection', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ title: node.title, ...(parentId ? { parentId } : {}) })
-				})
-				collectionId = collection.item?._id ?? -1
-			}
-
-			const items = (node.bookmarks || []).map(bookmark=>({
-				link: bookmark.link,
-				title: bookmark.title || bookmark.link,
-				excerpt: bookmark.excerpt || '',
-				note: bookmark.note || '',
-				tags: Array.isArray(bookmark.tags) ? bookmark.tags : [],
-				...(validCover(bookmark.cover) ? { cover: bookmark.cover } : {}),
-				collectionId
-			}))
-
-			for (let i=0; i<items.length; i+=500){
-				if (signal.aborted)
-					throw new Error('cancelled')
-
-				await request('raindrops', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ items: items.slice(i, i+500) })
-				})
-				bookmarks += items.slice(i, i+500).length
-				imported.current = bookmarks
-				onProgress(bookmarks, total)
-			}
-
-			for (const child of node.folders || [])
-				await runNode(child, collectionId > 0 ? collectionId : 0)
-		}
-
-		for (const node of nodes)
-			await runNode(node, 0)
-
-		return bookmarks
-	}
+	useFocusEffect(useCallback(()=>onCancel, [onCancel]))
 
 	const onPick = async ()=>{
-		if (busy)
+		if (busy || cancel.current)
 			return
 
+		const session = getSessionId()
+		const active = ()=>session == getSessionId() && navigation.isFocused()
 		let files = []
 		try{
 			files = await pick()
@@ -102,7 +46,7 @@ function SettingsImport({ navigation }) {
 				Alert.alert(t.s('error'), error?.message)
 		}
 
-		if (!files?.length)
+		if (!files?.length || !active() || cancel.current)
 			return
 
 		const file = files[0]
@@ -113,7 +57,11 @@ function SettingsImport({ navigation }) {
 		setStatus(t.s('boondImportUploading'))
 		setProgress(null)
 
-		imported.current = 0
+		const counts = { done: 0, pending: 0, pendingFolder: false }
+		const check = ()=>{
+			if (controller.signal.aborted || !active())
+				throw new Error('cancelled')
+		}
 		let total = 0
 
 		try{
@@ -131,9 +79,11 @@ function SettingsImport({ navigation }) {
 				retries: 0,
 				signal: controller.signal
 			})
+			check()
 			if (!res.ok)
 				throw new Error(`HTTP ${res.status}`)
 			const json = await readJSON(res)
+			check()
 			if (json.result === false)
 				throw new Error(json.errorMessage || json.error || 'Import failed')
 
@@ -142,37 +92,34 @@ function SettingsImport({ navigation }) {
 			setProgress({ done: 0, total })
 
 			await importTree(nodes, {
-				total,
+				request, check, counts,
 				signal: controller.signal,
-				onProgress: (done, all)=>setProgress({ done, total: all })
+				onProgress: done=>setProgress({ done, total })
 			})
 
+			check()
 			dispatch(loadCollections())
 			Alert.alert(
 				t.s('import'),
-				t.s('boondImportDone').replace('{count}', String(imported.current)),
+				t.s('boondImportDone').replace('{count}', String(counts.done)),
 				[{ text: 'OK', onPress: ()=>navigation.goBack() }]
 			)
 		}catch(error){
+			if (session != getSessionId()) return
 			dispatch(loadCollections())
-
-			if (controller.signal.aborted)
-				Alert.alert(
-					t.s('import'),
-					t.s('boondImportCancelled').replace('{done}', String(imported.current))
-				)
-			else if (imported.current > 0)
-				Alert.alert(
-					t.s('error'),
-					t.s('boondImportPartial')
-						.replace('{done}', String(imported.current))
-						.replace('{total}', String(total || imported.current))
-						.replace('{error}', error?.message || 'Import failed')
-				)
-			else
-				Alert.alert(t.s('error'), error?.message || 'Import failed')
+			if (!active()) return
+			const remaining = Math.max(0, total - counts.done - counts.pending)
+			const message = [
+				controller.signal.aborted ? t.s('boondImportCancelled').replace('{done}', String(counts.done)) : error?.message || 'Import failed',
+				total ? remaining + ' bookmarks were not sent.' : '',
+				!controller.signal.aborted && total ? counts.done + ' bookmarks confirmed.' : '',
+				counts.pending ? 'Check your server before retrying. The last ' + counts.pending + ' bookmarks may already be saved.' : '',
+				counts.pendingFolder ? 'The last folder may already be saved. Check before retrying.' : ''
+			].filter(Boolean).join('\n')
+			Alert.alert(t.s('import'), message)
 		}finally{
 			cancel.current = null
+			setProgress(null)
 			setBusy(false)
 			setStatus('')
 		}
@@ -194,7 +141,7 @@ function SettingsImport({ navigation }) {
 					icon='file-text'
 					color='purple'
 					label='Netscape HTML, CSV, TXT, JSON, ENEX'
-					subLabel={busy ? t.s('boondImportUploading') : t.s('boondImportPick')} />
+					subLabel={progress ? t.s('boondWorking') : busy ? t.s('boondImportUploading') : t.s('boondImportPick')} />
 			</Form>
 
 			{progress ? (

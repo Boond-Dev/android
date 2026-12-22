@@ -11,9 +11,9 @@ import styled, { useTheme } from 'styled-components/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import t from 't'
 
-export const formElementHeight = 44;
+export const formElementHeight = 48;
 export const baseFormElementStyle = (theme)=>`
-	height: ${formElementHeight}px;
+	min-height: ${formElementHeight}px;
 	margin-left: ${theme.padding.medium}px;
 	padding-left: 0;
 	padding-right: ${theme.padding.medium}px;

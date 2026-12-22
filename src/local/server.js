@@ -71,6 +71,7 @@ export async function checkServer(raw, timeout = 8000) {
 		const timer = setTimeout(()=>abort.abort(), timeout)
 		try {
 			const res = await fetch(url + path, {
+				credentials: 'omit',
 				headers: withNativeHeaders({ Accept: 'application/json' }),
 				signal: abort.signal
 			})

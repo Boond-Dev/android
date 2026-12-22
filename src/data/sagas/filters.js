@@ -25,21 +25,21 @@ export default function* () {
 //When autoload is enabled try to load filters
 function* autoLoad({ spaceId, enabled }) {
 	if (!enabled) return
-	
+
 	yield delay(1)
 
 	const { bookmarks: { spaces } } = yield select()
 	const space = spaces[spaceId]
 	if (!space) return
 
-	yield preLoad({ spaceId, query: space.query })
+	yield put({ type: FILTERS_LOAD_PRE, spaceId, query: space.query })
 }
 
 //Reload space that marked as *autoLoad*
 function* onSpaceReload({ spaceId, query }) {
 	const { filters: { autoLoad } } = yield select()
 	if (!autoLoad.includes(spaceId)) return
-	
+
 	yield put({
 		type: FILTERS_LOAD_PRE,
 		spaceId,
@@ -61,20 +61,26 @@ function* onDataChange() {
 }
 
 //Be sure that data has changed
-function* preLoad({ spaceId, ignore, query }) {
+const currentRequest = (spaceId, requestId)=>state=>
+	state.filters.spaces[spaceId]?.requestId === requestId
+
+function* preLoad({ spaceId, ignore, query, requestId }) {
 	if (ignore||typeof spaceId == 'undefined') return
 
 	try{
 		const { lastAction, version } = yield call(Api.get, `collection/${parseInt(spaceId)||0}/lastAction`)
 
+		if (!(yield select(currentRequest(spaceId, requestId)))) return
 		yield put({
 			type: FILTERS_LOAD_REQ,
+			requestId,
 			spaceId,
 			query,
 			lastAction,
 			version
 		})
 	} catch (error) {
+		if (!(yield select(currentRequest(spaceId, requestId)))) return
 		yield put({
 			type: FILTERS_LOAD_ERROR,
 			spaceId,
@@ -85,7 +91,7 @@ function* preLoad({ spaceId, ignore, query }) {
 }
 
 //Actual load request
-function* load({ spaceId, ignore, query }) {
+function* load({ spaceId, ignore, query, requestId }) {
 	if (ignore||typeof spaceId == 'undefined') return
 
 	const { config: { tags_sort } } = yield select()
@@ -94,10 +100,11 @@ function* load({ spaceId, ignore, query }) {
 		const url = getUrl(spaceId, query)
 
 		const { tags, ...items } = yield call(
-			Api.get, 
+			Api.get,
 			`filters/${url}&tagsSort=${tags_sort}`
 		)
 
+		if (!(yield select(currentRequest(spaceId, requestId)))) return
 		yield all([
 			put({
 				type: FILTERS_LOAD_SUCCESS,
@@ -113,6 +120,7 @@ function* load({ spaceId, ignore, query }) {
 			})
 		])
 	} catch (error) {
+		if (!(yield select(currentRequest(spaceId, requestId)))) return
 		yield all([
 			put({
 				type: FILTERS_LOAD_ERROR,

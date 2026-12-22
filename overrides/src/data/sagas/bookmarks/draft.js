@@ -1,4 +1,4 @@
-import { call, put, takeEvery, select } from 'redux-saga/effects'
+import { call, put, take, takeEvery, select } from 'redux-saga/effects'
 import Api from '../../modules/api'
 import _ from 'lodash'
 
@@ -9,7 +9,7 @@ import {
 	BOOKMARK_DRAFT_LOAD_REQ, BOOKMARK_DRAFT_LOAD_SUCCESS, BOOKMARK_DRAFT_LOAD_ERROR,
 	BOOKMARK_DRAFT_COMMIT,
 	BOOKMARK_DRAFT_COVER_UPLOAD,
-	BOOKMARK_CREATE_SUCCESS,
+	BOOKMARK_CREATE_SUCCESS, BOOKMARK_CREATE_ERROR, BOOKMARK_UPDATE_ERROR, BOOKMARK_REMOVE_SUCCESS, BOOKMARK_REMOVE_ERROR,
 	BOOKMARK_DRAFT_CHANGE
 } from '../../constants/bookmarks'
 
@@ -25,7 +25,10 @@ export default function* () {
 }
 
 function* draftLoad({ newOne, ignore=false, ...draft }) {
-	if (ignore) return;
+	if (ignore) {
+		newOne?.onFail?.()
+		return
+	}
 
 	try{
 		//config for newly created
@@ -61,6 +64,7 @@ function* draftLoad({ newOne, ignore=false, ...draft }) {
 				item
 			})
 
+			newOne.onExisting?.(item)
 			return
 		}
 
@@ -82,7 +86,9 @@ function* draftLoad({ newOne, ignore=false, ...draft }) {
 		if (autoCreate)
 			yield put({
 				type: BOOKMARK_DRAFT_COMMIT,
-				_id: draft._id
+				_id: draft._id,
+				onSuccess: newOne.onSuccess,
+				onFail: newOne.onFail
 			})
 		else
 			yield enrichCreated({
@@ -91,6 +97,7 @@ function* draftLoad({ newOne, ignore=false, ...draft }) {
 				overrideEmpty: true
 			})
 	} catch (error) {
+		newOne.onFail?.(error)
 		yield put({
 			type: BOOKMARK_DRAFT_LOAD_ERROR,
 			_id: draft._id,
@@ -99,8 +106,29 @@ function* draftLoad({ newOne, ignore=false, ...draft }) {
 	}
 }
 
-function* draftCommit({ _id, item, changedFields, ignore=false, onSuccess, onFail}) {
+function* draftCommit({ _id, item, changedFields, ignore=false, waitForSave, onSuccess, onFail}) {
 	if (ignore) return;
+
+	// Resolve a queued close/save only after the preceding request finishes.
+	// Re-dispatching snapshots the latest dirty values, including same-field edits.
+	if (waitForSave) {
+		while (true) {
+			const result = yield take([
+				BOOKMARK_CREATE_SUCCESS, BOOKMARK_CREATE_ERROR, BOOKMARK_UPDATE_SUCCESS,
+				BOOKMARK_UPDATE_ERROR, BOOKMARK_REMOVE_SUCCESS, BOOKMARK_REMOVE_ERROR, 'RESET'
+			])
+			if (result.type == 'RESET') return
+			const draft = yield select(state=>state.bookmarks.drafts[_id])
+			if (!draft || draft.status == 'removed') return
+			if (draft.status == 'saving') continue
+			if (draft.status == 'error' || draft.status == 'errorSaving') {
+				onFail?.(result.error)
+				return
+			}
+			yield put({ type: BOOKMARK_DRAFT_COMMIT, _id, onSuccess, onFail })
+			return
+		}
+	}
 
 	//new
 	if (!item._id)
@@ -111,13 +139,16 @@ function* draftCommit({ _id, item, changedFields, ignore=false, onSuccess, onFai
 			onSuccess, onFail
 		})
 	//update
-	else
+	else {
+		const fields = _.pick(item, changedFields)
 		yield put({
 			type: BOOKMARK_UPDATE_REQ,
 			_id: item._id,
-			set: _.pick(item, changedFields),
+			set: fields,
+			draftSnapshot: { key: _id, fields },
 			onSuccess, onFail
 		})
+	}
 }
 
 function* draftCoverUpload({ _id, cover, ignore=false, onSuccess, onFail }) {
@@ -128,7 +159,7 @@ function* draftCoverUpload({ _id, cover, ignore=false, onSuccess, onFail }) {
 		const draft = state.bookmarks.getIn(['drafts', _id])
 		if (!draft || !draft.item._id) throw new Error('draft is new, so it should be saved first to upload cover')
 
-		const { item={} } = yield call(Api.upload, `raindrop/${draft.item._id}/cover`, { cover }, { timeout: 0 })
+		const { item={} } = yield call(Api.upload, `raindrop/${draft.item._id}/cover`, { cover })
 
 		yield put({
 			type: BOOKMARK_UPDATE_SUCCESS,

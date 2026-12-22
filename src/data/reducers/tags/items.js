@@ -29,6 +29,7 @@ export default function(state, action={}){switch (action.type) {
 
 			//reset lastAction/version
 			space = space
+				.set('query', { search })
 				.set('lastAction', '')
 				.set('version', '')
 

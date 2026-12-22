@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import t from 't'
 import { Alert } from 'react-native'
 import request from 'data/modules/nativeFetch'
+import { getSessionId } from 'data/modules/session'
 
 import { ScrollForm, Form, FormSection, Input } from 'co/form'
 import Toggle from 'co/form/toggle'
@@ -117,17 +118,23 @@ export default function SettingsBackupsS3() {
 	}, [destination, endpoint, region, bucket, prefix, accessKey, secretKey, pathStyle, sse, enabled])
 
 	const onTest = async ()=>{
+		const session = getSessionId()
 		//unsaved edits would otherwise be tested against the previous configuration
 		if (dirty && !await onSave({ quiet: true }))
 			return
 
+		if (!alive.current || getSessionId() != session) return
 		setBusy(true)
 		try{
 			await request('user/backup_destination/test', { method: 'POST' })
 			Alert.alert('', t.s('boondConnected'))
 		}catch(error){
-			onError(error)
+			if (dirty)
+				Alert.alert(t.s('error'), 'The destination was saved but the test failed. ' + error.message)
+			else
+				onError(error)
 		}finally{
+			if (alive.current && getSessionId() == session) await load()
 			if (alive.current) setBusy(false)
 		}
 	}
@@ -181,12 +188,12 @@ export default function SettingsBackupsS3() {
 
 				<FormSection><SectionText>{t.s('boondS3Destination')}</SectionText></FormSection>
 				<Form>
-					<Input value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
-					<Input value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
-					<Input value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
-					<Input value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
-					<Input value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
-					<Input last value={secretKey} placeholder='Secret key' autoCapitalize='none' autoCorrect={false} secureTextEntry onChangeText={setSecretKey} />
+					<Input editable={!busy} value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
+					<Input editable={!busy} value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
+					<Input editable={!busy} value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
+					<Input editable={!busy} value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
+					<Input editable={!busy} value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
+					<Input editable={!busy} last value={secretKey} placeholder='Secret key' autoCapitalize='none' autoCorrect={false} secureTextEntry onChangeText={setSecretKey} />
 				</Form>
 
 				<Buttons vertical>
@@ -199,24 +206,27 @@ export default function SettingsBackupsS3() {
 		<ScrollForm>
 			<FormSection><SectionText>{t.s('boondS3Destination')}</SectionText></FormSection>
 
-			{destination.configured && (
+			{loadError ? (
+				<FormSection><SectionText>{t.s('boondRefreshFailed').replace('{error}', loadError)}</SectionText></FormSection>
+			) : destination.configured && (
 				<Form>
 					<Goto
 						last
 						icon='file-cloud'
 						color={destination.lastTestOk === false ? 'danger' : 'green'}
-						label={destination.lastTestOk === false ? t.s('error') : (destination.lastTestOk ? t.s('boondConnected') : t.s('boondNotConfigured'))}
+						label={destination.lastTestOk === false ? t.s('error') : (destination.lastTestOk ? t.s('boondConnected') : 'Not tested')}
 						subLabel={destination.lastTestError || ''} />
 				</Form>
 			)}
 
 			<Form>
-				<Input value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
-				<Input value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
-				<Input value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
-				<Input value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
-				<Input value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
+				<Input editable={!busy} value={endpoint} placeholder='Endpoint (optional, https)' autoCapitalize='none' autoCorrect={false} onChangeText={setEndpoint} />
+				<Input editable={!busy} value={region} placeholder='Region' autoCapitalize='none' autoCorrect={false} onChangeText={setRegion} />
+				<Input editable={!busy} value={bucket} placeholder='Bucket' autoCapitalize='none' autoCorrect={false} onChangeText={setBucket} />
+				<Input editable={!busy} value={prefix} placeholder='Prefix (optional)' autoCapitalize='none' autoCorrect={false} onChangeText={setPrefix} />
+				<Input editable={!busy} value={accessKey} placeholder='Access key' autoCapitalize='none' autoCorrect={false} onChangeText={setAccessKey} />
 				<Input
+					editable={!busy}
 					last
 					value={secretKey}
 					placeholder={destination.hasSecret ? 'Secret key (saved, leave empty to keep)' : 'Secret key'}
@@ -227,9 +237,10 @@ export default function SettingsBackupsS3() {
 			</Form>
 
 			<Form>
-				<Toggle icon='lock' label='Path style' value={pathStyle} onChange={setPathStyle} />
-				<Toggle icon='shield-check' label='Enabled' value={enabled} onChange={setEnabled} />
+				<Toggle disabled={busy} icon='lock' label='Path style' value={pathStyle} onChange={setPathStyle} />
+				<Toggle disabled={busy} icon='shield-check' label='Enabled' value={enabled} onChange={setEnabled} />
 				<Input
+					editable={!busy}
 					last
 					value={sse}
 					placeholder='Server-side encryption (AES256, aws:kms or empty)'
@@ -238,11 +249,14 @@ export default function SettingsBackupsS3() {
 					onChangeText={setSse} />
 			</Form>
 
+			{dirty && (
+				<FormSection><SectionText>Save and test updates your backup destination even if the connection test fails.</SectionText></FormSection>
+			)}
 			<Buttons vertical>
 				<Button bold background='color.accent' disabled={busy} title='Save' onPress={onSave} />
 				<Button
 					disabled={busy || (!destination.configured && !dirty)}
-					title={dirty ? `${t.s('save')} + ${t.s('boondConnected')}` : t.s('boondConnected')}
+					title={dirty ? 'Save and test' : 'Test connection'}
 					onPress={onTest} />
 				{destination.configured && (
 					<Button disabled={busy} title='Remove destination' onPress={onRemove} />
