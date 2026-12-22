@@ -8,10 +8,17 @@ Play Console shows one "What's new" block per version code
 as the long-form, version-controlled history and copy the latest entry into the
 changelog file for the release you are shipping.
 
-Version codes come from the workflow: `code = github.run_number`, so the file is
-named after the Actions run that built the AAB, not after the tag.
+Version codes follow the formula in `android/app/build.gradle`.
 
 ---
+
+## 0.9.9
+
+- Sharing an existing bookmark shows “Already saved”. Undo applies only to new records. Retry failed files without re-uploading successful ones.
+- Keep editing while a save completes. Search ignores late responses, and canceled imports report partial progress.
+- Signing out or changing servers clears cookies, including in-app website logins. Previews use a separate cookie-free connection.
+- Backup progress resumes when you return. S3 settings explain when testing also saves changes.
+- Server setup has stronger contrast. Core actions have TalkBack labels, and controls allow more room for large text.
 
 ## 0.9.8
 
